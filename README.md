@@ -1,3 +1,5 @@
+<h1 align="center">dsh-Cli — Terminal TUI & CLI for DeepSeek Harness</h1>
+
 <p align="center">
   <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="docs/README.md">Docs</a> · <a href="https://github.com/ccch1mneyyy/dsh-TUI/releases">Releases</a>
 </p>
@@ -19,11 +21,15 @@
 
 > **About this project**
 >
-> **dsh-Cli** is a modified version of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) by [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy), licensed under MIT.
+> **dsh-Cli** is a community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) by [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy), licensed under MIT. It provides an interactive terminal UI (TUI) and automation CLI for DeepSeek Harness (dsh), with Claude, Codex and ACP backends; the command names `dsh-tui` / `dst` are kept compatible with upstream.
 > Copyright of the original code and docs remains with the original author; the original license notices are kept intact.
 > This project is not affiliated with, nor endorsed by, the original author.
 > Third-party code and asset licenses are listed in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) and `vendor/*/LICENSE`.
 > See [CHANGES.md](CHANGES.md) for the modifications relative to upstream.
+
+## dsh-Cli vs upstream dsh-TUI
+
+This fork is based on dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). At this baseline it changes the project/repository identity to **dsh-Cli**, adds attribution and fork notices, and updates package metadata and README positioning; there are no functional code changes yet. The `dsh-tui` / `dst` commands and the npm package name are kept compatible with upstream, and every future modification is recorded in [CHANGES.md](CHANGES.md).
 
 
 

@@ -1,3 +1,5 @@
+<h1 align="center">dsh-Cli — DeepSeek Harness 终端 TUI / CLI</h1>
+
 <p align="center">
   <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/README.md">文档索引</a> · <a href="https://github.com/ccch1mneyyy/dsh-TUI/releases">下载安装</a>
 </p>
@@ -20,10 +22,14 @@
 
 > **关于本项目**
 >
-> **dsh-Cli** 是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)（作者 [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy)，MIT 许可）的修改版。
+> **dsh-Cli** 是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)（作者 [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy)，MIT 许可）的社区修改版，为 DeepSeek Harness（DSH）提供交互式终端界面（TUI）与自动化 CLI，并支持 Claude、Codex 与 ACP 后端；命令行入口 `dsh-tui` / `dst` 保持与上游兼容。
 > 原项目代码与文档的版权归原作者所有，本项目保留其原始许可声明；本项目与原作者无官方关联，也不代表原作者背书。
 > 第三方代码与素材的许可声明见 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) 及 `vendor/*/LICENSE`。
 > 相对上游的改动见 [CHANGES.md](CHANGES.md)。
+
+## dsh-Cli 与上游 dsh-TUI 的区别
+
+本分支基于 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）。在当前基线，改动仅包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位；尚无功能代码差异。命令行入口 `dsh-tui` / `dst` 与 npm 包名保持与上游兼容，后续每项改动都会记录在 [CHANGES.md](CHANGES.md)。
 
 
 
