@@ -1,23 +1,21 @@
 <h1 align="center">dsh-Cli — DeepSeek Harness 终端 TUI / CLI</h1>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/README.md">文档索引</a> · <a href="https://github.com/ccch1mneyyy/dsh-TUI/releases">下载安装</a>
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="docs/README.md">文档索引</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/releases">下载安装</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/issues">问题反馈</a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-zh-dark.webp">
-    <img src="docs/assets/readme/hero-zh-light.webp" alt="dsh-TUI：让 DeepSeek Harness 在终端里更好用" width="100%">
+    <img src="docs/assets/readme/hero-zh-light.webp" alt="dsh-Cli（dsh-TUI 社区修改版）：让 DeepSeek Harness 在终端里更好用的 TUI 与 CLI" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@deepseek-harness-tui/dsh-tui"><img alt="npm" src="https://img.shields.io/npm/v/@deepseek-harness-tui/dsh-tui?style=flat-square&color=4b6fff&labelColor=263146"></a>
-  <a href="https://github.com/ccch1mneyyy/dsh-TUI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ccch1mneyyy/dsh-TUI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/luomufanye-cloud/dsh-Cli/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/luomufanye-cloud/dsh-Cli/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-4b6fff?style=flat-square&labelColor=263146"></a>
-  <a href="https://github.com/ccch1mneyyy/dsh-TUI/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ccch1mneyyy/dsh-TUI?style=flat-square&color=4b6fff&labelColor=263146"></a>
-  <a href="https://www.npmjs.com/package/@deepseek-harness-tui/dsh-tui"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@deepseek-harness-tui/dsh-tui?style=flat-square&color=4b6fff&labelColor=263146"></a>
-  <img alt="官方收录" src="https://img.shields.io/badge/DeepSeek%20Harness%20官方公众号-收录-4b6fff?style=flat-square&labelColor=263146">
+  <a href="https://github.com/luomufanye-cloud/dsh-Cli/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/luomufanye-cloud/dsh-Cli?style=flat-square&color=4b6fff&labelColor=263146"></a>
+  <img alt="基于 dsh-TUI v0.22.2" src="https://img.shields.io/badge/based%20on-dsh--TUI%20v0.22.2-4b6fff?style=flat-square&labelColor=263146">
 </p>
 
 > **关于本项目**
@@ -27,6 +25,16 @@
 > 第三方代码与素材的许可声明见 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) 及 `vendor/*/LICENSE`。
 > 相对上游的改动见 [CHANGES.md](CHANGES.md)。
 
+## 什么是 dsh-Cli
+
+**dsh-Cli** 是面向 DeepSeek Harness（DSH）与其他编程 Agent 的终端工作台，同时提供交互式 TUI 与无界面 CLI：
+
+- **交互式 TUI**：流式思考与回答、工具卡、分栏 diff、可调宽侧栏、时间轴跳转、鼠标选区，以及 inline / fullscreen 渲染，全部原生运行在终端里。
+- **一套界面，多个内核**：可在 DSH、Claude、Codex 与 ACP Agent 间切换，共用同一套会话、模型、审批与投影界面。
+- **会话与工作区管理**：恢复、fork、回退、归档、工作区全文搜索，以及只读导入 Claude Code / Codex / OMP / zcode / Grok Build 历史。
+- **可扩展**：主题、斜杠命令、状态栏字段、侧栏面板与场景/工作区插件。
+- **自动化 CLI**：无界面 `dst -p "任务"` 执行、JSON 输出、`doctor`、`migrate` 与 `safe` 救援模式。
+
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
 本分支基于 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）。在当前基线，改动仅包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位；尚无功能代码差异。命令行入口 `dsh-tui` / `dst` 与 npm 包名保持与上游兼容，后续每项改动都会记录在 [CHANGES.md](CHANGES.md)。
@@ -35,13 +43,15 @@
 
 ## 快速开始
 
-- **Windows 一键安装（x64）**：从 [Releases](https://github.com/ccch1mneyyy/dsh-TUI/releases) 下载 `dsh-tui-setup-win-x64.exe` 双击运行——免管理员、全离线，内置 Node 与 DSH。
-- **命令行安装**（当前 DSH 需 Node `^24.22.3 || >=26.13.1`，pnpm ≥10）：
+- **下载本仓库构建产物**：从 [dsh-Cli Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) 获取 Windows 安装程序（`dsh-tui-setup-win-x64.exe`）或独立包——由本仓库构建；基线产物暂时沿用上游 `dsh-tui-*` 文件名。
+- **安装上游 npm 包**（与当前 `v0.22.2` 代码基线一致；本 fork 尚未发布到 npm）——当前 DSH 需 Node `^24.22.3 || >=26.13.1`，pnpm ≥10：
 
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
 dsh-tui   # 或短别名 dst
 ```
+
+从源码构建：见[贡献指南](docs/contributing.md)（`pnpm install --frozen-lockfile && pnpm build`）。
 
 > **升级 DSH `0.4.0-rc.1` 前**，请备份 `<DSH_HOME>/storages/` 下的 `workspace.json` 和 `schedule.json`，共享该目录的进程请一起升级。首次启动会把这两个文件单向升级到 v3，DSH 0.3 无法读取升级后的文件。从 TUI 0.22 起，`/update` 跨过这一版本时会先询问。旧版更新器没有这一步。
 
@@ -50,6 +60,23 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
 启动后通过 `/auth`、`/provider` 登录账号（或配置 `DEEPSEEK_API_KEY`），有更新时输入 `/update` 一键对齐整套版本。详见 [安装与快速开始](docs/getting-started.md)。
 
 > **Windows 安全提示**：Windows 默认 profile 策略为 `danger-full-access` 且免审批，操作敏感凭证或不可信仓库前请先收紧权限。详见 [权限与安全边界](docs/architecture.md#权限与安全边界)。
+
+## 常见问题（FAQ）
+
+**dsh-Cli 是 DeepSeek 或 dsh-TUI 的官方项目吗？**
+不是。它是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 的独立社区修改版，采用 MIT 许可；与原作者及 DeepSeek Harness 项目均无官方关联，也不代表其背书。
+
+**dsh-Cli 和 dsh-TUI 有什么区别？**
+在 `v0.22.2` 基线，代码与上游一致；dsh-Cli 主要变更了项目与仓库身份、归属声明和元数据，后续改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-Cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
+
+**支持哪些后端？**
+主后端为 DeepSeek Harness（DSH）；同时支持 Claude、Codex 与 ACP Agent（`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`）。
+
+**为什么命令还叫 `dsh-tui` / `dst`？**
+为了兼容既有 profile、文档与脚本；当前基线的命令名与 npm 包名都保持与上游兼容。
+
+**怎么安装 dsh-Cli？**
+从本仓库 [Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) 下载构建产物，或[从源码构建](docs/contributing.md)。`npm install -g @deepseek-harness-tui/dsh-tui` 目前安装的是上游包（同为 `v0.22.2` 基线），因为本 fork 尚未发布到 npm。
 
 <br>
 
@@ -140,9 +167,9 @@ agy 已打开会话中的 `/login` 可列出声明的登录方法，并通过主
 | 多内核与 CLI | [Claude 后端](docs/claude-backend.md) · [Codex 后端](docs/codex-backend.md) · [自动化 CLI](docs/cli.md) |
 | 架构与参与 | [架构与限制](docs/architecture.md) · [贡献指南](docs/contributing.md) · [路线图](docs/roadmap.md) · [全量文档索引](docs/README.md) |
 
-## 官方收录
+## 上游收录
 
-**DeepSeek Harness 官方负责人**推荐的首个社区插件，获官方公众号推文收录、入选 [dshfind](https://dshfind.com/ccch1mneyyy/dsh-TUI) 插件目录，并登上 [GitHub Trending](https://trendshift.io/repositories/146168) 日榜 #7（TypeScript）。
+以下收录与荣誉属于上游 **dsh-TUI** 项目：**DeepSeek Harness 官方负责人**推荐的首个社区插件，获官方公众号推文收录、入选 [dshfind](https://dshfind.com/ccch1mneyyy/dsh-TUI) 插件目录，并登上 [GitHub Trending](https://trendshift.io/repositories/146168) 日榜 #7（TypeScript）。这些不构成对本修改版 dsh-Cli 的背书。
 
 <div align="center">
   <table>

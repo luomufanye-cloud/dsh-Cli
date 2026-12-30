@@ -1,22 +1,21 @@
 <h1 align="center">dsh-Cli — Terminal TUI & CLI for DeepSeek Harness</h1>
 
 <p align="center">
-  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="docs/README.md">Docs</a> · <a href="https://github.com/ccch1mneyyy/dsh-TUI/releases">Releases</a>
+  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="docs/README.md">Docs</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/releases">Releases</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/issues">Issues</a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-en-dark.webp">
-    <img src="docs/assets/readme/hero-en-light.webp" alt="dsh-TUI: A craft terminal UI for DeepSeek Harness" width="100%">
+    <img src="docs/assets/readme/hero-en-light.webp" alt="dsh-Cli (community fork of dsh-TUI): terminal TUI and CLI for DeepSeek Harness" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@deepseek-harness-tui/dsh-tui"><img alt="npm" src="https://img.shields.io/npm/v/@deepseek-harness-tui/dsh-tui?style=flat-square&color=4b6fff&labelColor=263146"></a>
-  <a href="https://github.com/ccch1mneyyy/dsh-TUI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ccch1mneyyy/dsh-TUI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/luomufanye-cloud/dsh-Cli/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/luomufanye-cloud/dsh-Cli/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-4b6fff?style=flat-square&labelColor=263146"></a>
-  <a href="https://github.com/ccch1mneyyy/dsh-TUI/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ccch1mneyyy/dsh-TUI?style=flat-square&color=4b6fff&labelColor=263146"></a>
-  <a href="https://www.npmjs.com/package/@deepseek-harness-tui/dsh-tui"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@deepseek-harness-tui/dsh-tui?style=flat-square&color=4b6fff&labelColor=263146"></a>
+  <a href="https://github.com/luomufanye-cloud/dsh-Cli/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/luomufanye-cloud/dsh-Cli?style=flat-square&color=4b6fff&labelColor=263146"></a>
+  <img alt="Based on dsh-TUI v0.22.2" src="https://img.shields.io/badge/based%20on-dsh--TUI%20v0.22.2-4b6fff?style=flat-square&labelColor=263146">
 </p>
 
 > **About this project**
@@ -27,6 +26,16 @@
 > Third-party code and asset licenses are listed in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) and `vendor/*/LICENSE`.
 > See [CHANGES.md](CHANGES.md) for the modifications relative to upstream.
 
+## What is dsh-Cli
+
+**dsh-Cli** is a terminal workbench for DeepSeek Harness (DSH) and other coding agents, shipped as an interactive TUI and a headless CLI:
+
+- **Interactive TUI**: streaming thinking and responses, tool cards, split-pane diffs, resizable side panels, timeline jumps, mouse selection, and inline/fullscreen rendering — all native in the terminal.
+- **One interface, multiple kernels**: switch between DSH, Claude, Codex and ACP agents, sharing the same session, model, approval and projection UI.
+- **Session and workspace management**: resume, fork, rewind, archive, workspace full-text search, and read-only migration of Claude Code / Codex / OMP / zcode / Grok Build histories.
+- **Extensible**: themes, slash commands, status-bar fields, side panels, and scenario/workspace plugins.
+- **Automation CLI**: headless `dst -p "task"` runs, JSON output, `doctor`, `migrate`, and `safe` rescue mode.
+
 ## dsh-Cli vs upstream dsh-TUI
 
 This fork is based on dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). At this baseline it changes the project/repository identity to **dsh-Cli**, adds attribution and fork notices, and updates package metadata and README positioning; there are no functional code changes yet. The `dsh-tui` / `dst` commands and the npm package name are kept compatible with upstream, and every future modification is recorded in [CHANGES.md](CHANGES.md).
@@ -35,13 +44,15 @@ This fork is based on dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). At this baseli
 
 ## Quick Start
 
-- **Windows one-click installer (x64)**: download `dsh-tui-setup-win-x64.exe` from [Releases](https://github.com/ccch1mneyyy/dsh-TUI/releases) — per-user, no admin, fully offline, with Node and DSH bundled.
-- **CLI install** (Node `^24.22.3 || >=26.13.1` for current DSH, pnpm ≥10):
+- **Download this fork's builds**: grab the Windows installer (`dsh-tui-setup-win-x64.exe`) or a standalone bundle from [dsh-Cli Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) — built from this repository; baseline artifacts keep the upstream `dsh-tui-*` file names.
+- **Install the upstream npm package** (same `v0.22.2` code baseline; this fork is not yet published to npm) — Node `^24.22.3 || >=26.13.1` for current DSH, pnpm ≥10:
 
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
 dsh-tui   # or short alias: dst
 ```
+
+Building from source: see [Contributing](docs/contributing.md) (`pnpm install --frozen-lockfile && pnpm build`).
 
 > **Before upgrading to DSH `0.4.0-rc.1`**, back up `<DSH_HOME>/storages/workspace.json` and `schedule.json` and upgrade all processes sharing that directory together. The first launch migrates both files to v3. DSH 0.3 cannot read them after migration. Starting with TUI 0.22, `/update` asks before upgrading the engine across this boundary. Older updaters cannot show this prompt.
 
@@ -50,6 +61,23 @@ On DSH 0.4, use `/preset chat` for conversation with web search and page fetchin
 Sign in via `/auth` or `/provider` (or set `DEEPSEEK_API_KEY`), and run `/update` anytime for a one-shot aligned upgrade. Full setup and troubleshooting: [Getting started](docs/getting-started.en.md).
 
 > **Windows security note**: the default Windows profile runs with `danger-full-access` and `never` approval. Tighten it before launching near sensitive credentials or untrusted repos — see [Permissions and security boundary](docs/architecture.en.md#permissions-and-security-boundary).
+
+## FAQ
+
+**Is dsh-Cli an official DeepSeek or dsh-TUI project?**
+No. It is an independent community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI), distributed under MIT. It is not affiliated with or endorsed by the original author or the DeepSeek Harness project.
+
+**What is the difference between dsh-Cli and dsh-TUI?**
+At the `v0.22.2` baseline the code is identical to upstream; dsh-Cli changes the repository/project identity, attribution and metadata. Future changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
+
+**Which backends does dsh-Cli support?**
+DeepSeek Harness (DSH) is the primary backend. Claude, Codex and ACP agents (`acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, `acp-pi`) are also supported through the shared interface.
+
+**Why are the commands still called `dsh-tui` / `dst`?**
+For compatibility with existing profiles, docs and scripts. The `dsh-tui` / `dst` command names and the npm package name stay compatible with upstream at this baseline.
+
+**How do I install dsh-Cli?**
+Download a build from this repository's [Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) or [build from source](docs/contributing.md). `npm install -g @deepseek-harness-tui/dsh-tui` currently installs the upstream package (same `v0.22.2` baseline), because this fork does not publish to npm yet.
 
 <br>
 
@@ -140,9 +168,9 @@ Install and manage extensions directly inside the TUI (community directory at [d
 | Backends & CLI | [Claude backend](docs/claude-backend.en.md) · [Codex backend](docs/codex-backend.en.md) · [Automation CLI](docs/cli.en.md) |
 | Internals & contribute | [Architecture](docs/architecture.en.md) · [Contributing](docs/contributing.en.md) · [Roadmap](docs/roadmap.en.md) · [All docs (bilingual)](docs/README.md) |
 
-## Featured & Listed
+## Upstream Recognition
 
-First community plugin recommended by the **official lead of DeepSeek Harness**, featured on the **official WeChat account**, listed on [dshfind](https://dshfind.com/en/plugins/ccch1mneyyy/dsh-TUI), and ranked **#7 on [GitHub Trending](https://trendshift.io/repositories/146168) daily** (TypeScript).
+The following recognition belongs to the upstream **dsh-TUI** project: first community plugin recommended by the **official lead of DeepSeek Harness**, featured on the **official WeChat account**, listed on [dshfind](https://dshfind.com/en/plugins/ccch1mneyyy/dsh-TUI), and ranked **#7 on [GitHub Trending](https://trendshift.io/repositories/146168) daily** (TypeScript). It does not imply endorsement of this fork, dsh-Cli.
 
 <div align="center">
   <table>
