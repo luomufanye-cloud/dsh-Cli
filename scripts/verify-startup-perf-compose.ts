@@ -243,6 +243,11 @@ try {
     check('awaitBundledPresetsReady resolves once background presets finish',
       ptcSettled && completed.length === started.length, { ptcSettled, completed })
 
+    const beforeRepeat = started.length
+    const repeated = await registerBundledPresets(ctx, { priorityId: 'standard', deferRest: true })
+    check('re-registering on the same roster reuses already-mounted bundled presets',
+      repeated === true && started.length === beforeRepeat, { started })
+
     for (const dispose of effects) await dispose()
     check('teardown disposes both priority and background-registered presets',
       disposed.length === started.length && new Set(disposed).size === started.length, disposed)

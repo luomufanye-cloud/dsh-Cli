@@ -1194,6 +1194,18 @@ export async function apply(ctx: Context, runtimeConfig: RuntimeConfig<Config>, 
   const entrySlot = runtimeOptions.entrySlot
   const dshInEntry = entrySlot?.dsh === true
   let startupRowPreset: string | undefined
+  if (dshInEntry) {
+    // Start bundled-preset warming as soon as the roster service exists,
+    // while the DSH composition is still running: the row attachment below
+    // reuses this registration instead of waiting for the priority preset
+    // on the startup critical path.
+    void registerBundledPresets(ctx, {
+      priorityId: presetOverrideFromEnv() ?? readPresetPref() ?? config.preset,
+      deferRest: true,
+    }).catch((error: unknown) => {
+      logForDebugging(`dsh-tui: early bundled preset registration failed (${error instanceof Error ? error.message : String(error)})`)
+    })
+  }
 
   // Modern hosts own a declarative registry; old hosts discover directories.
   // A modern bundle failure must not silently fall back to obsolete files.

@@ -9,4 +9,9 @@
 - 新增来源声明：`README.md` / `README_ZH.md` 顶部「关于本项目 / About this project」区块
 - `LICENSE` 追加本项目版权行（原作者版权行与 MIT 原文完整保留）
 - 新增 `NOTICE`（归属与第三方许可说明）与本文件 `CHANGES.md`
-- 未改动任何功能代码
+- 本次首次公开改动未涉及功能代码（后续启动优化见下）
+
+## 2026-12-30 · 启动优化
+
+- **bundled presets 预注册**：DSH 内嵌入口在宿主组合期间一旦拿到 `agentPresets` 服务就并行预注册 bundled presets，`installPresets` 后续复用该次注册，不再让启动会话在 attach 阶段重复等待优先 preset（本地实测 attach 阶段缩短约 500ms）。
+- 同一 preset roster 上的重复/并发注册去重：每个 bundled preset 只注册一次，teardown effect 由首次注册方持有；失败后允许后续调用重试。

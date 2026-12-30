@@ -29,6 +29,27 @@ interface PendingBundledState {
 
 const pendingBundledByRegistry = new WeakMap<object, PendingBundledState>()
 
+interface RegistrationOutcome {
+  readonly dispose?: () => Promise<void>
+  readonly error?: unknown
+}
+
+interface RegistryRegistrationState {
+  readonly registered: Set<string>
+  readonly inflight: Map<string, Promise<RegistrationOutcome>>
+}
+
+const registrationStateByRegistry = new WeakMap<object, RegistryRegistrationState>()
+
+function registrationState(registry: object): RegistryRegistrationState {
+  let state = registrationStateByRegistry.get(registry)
+  if (state === undefined) {
+    state = { registered: new Set<string>(), inflight: new Map<string, Promise<RegistrationOutcome>>() }
+    registrationStateByRegistry.set(registry, state)
+  }
+  return state
+}
+
 function unwrapService(service: unknown): object | undefined {
   if (service === null || (typeof service !== 'object' && typeof service !== 'function')) return undefined
   const original = (service as Record<PropertyKey, unknown>)[CORDIS_ORIGINAL]
@@ -148,6 +169,8 @@ export async function registerBundledPresets(ctx: Context, options?: RegisterBun
   }
   const registry = declarativePresets(ctx)
   if (registry === undefined) return false
+  const registryKey = unwrapService(ctx.get('agentPresets'))
+  const shared = registryKey === undefined ? undefined : registrationState(registryKey)
   const declared = new Set<string>()
   const loader = ctx.get('loader') as PresetLoader | undefined
   for (const entry of loader?.entries() ?? []) {
@@ -160,10 +183,46 @@ export async function registerBundledPresets(ctx: Context, options?: RegisterBun
   const patches = presetPatches(ctx, loader)
   const require = createRequire(ctx.baseUrl ?? import.meta.url)
 
-  const registerOne = async (id: string): Promise<() => Promise<void>> => {
-    const path = require.resolve(`@deepseek-ai/dsh-web-app/presets/${id}.patch.yml`)
-    const owner = ctx.extend({ baseUrl: pathToFileURL(path).href })
-    return await declarativePresets(owner)!.register(patchDefinition(ctx, readPresetPatch(path), patches.get(id)))
+  /**
+   * Register one bundled preset once per roster. An earlier prewarm pass may
+   * already have mounted it (or be mounting it right now); that pass owns the
+   * teardown effect, so a concurrent/completed duplicate returns `undefined`
+   * and the caller simply treats the preset as present.
+   */
+  const registerOne = async (id: string): Promise<(() => Promise<void>) | undefined> => {
+    if (shared !== undefined) {
+      if (shared.registered.has(id)) return undefined
+      const inflight = shared.inflight.get(id)
+      if (inflight !== undefined) {
+        const result = await inflight
+        if (result.error !== undefined) throw result.error
+        return undefined
+      }
+    }
+    const work = (async (): Promise<RegistrationOutcome> => {
+      try {
+        const path = require.resolve(`@deepseek-ai/dsh-web-app/presets/${id}.patch.yml`)
+        const owner = ctx.extend({ baseUrl: pathToFileURL(path).href })
+        const dispose = await declarativePresets(owner)!.register(patchDefinition(ctx, readPresetPatch(path), patches.get(id)))
+        shared?.registered.add(id)
+        return { dispose }
+      } catch (error) {
+        return { error }
+      }
+    })()
+    if (shared === undefined) {
+      const result = await work
+      if (result.error !== undefined) throw result.error
+      return result.dispose
+    }
+    shared.inflight.set(id, work)
+    try {
+      const result = await work
+      if (result.error !== undefined) throw result.error
+      return result.dispose
+    } finally {
+      if (shared.inflight.get(id) === work) shared.inflight.delete(id)
+    }
   }
 
   const allIds = UPSTREAM_PRESET_IDS.filter(id => {
@@ -184,7 +243,7 @@ export async function registerBundledPresets(ctx: Context, options?: RegisterBun
   if (options?.deferRest !== true) {
     for (const id of allIds) {
       const dispose = await registerOne(id)
-      ctx.effect(() => dispose)
+      if (dispose !== undefined) ctx.effect(() => dispose)
     }
   } else {
     const requestedPriority = canonicalBundledId(options.priorityId ?? registry.defaultId ?? 'standard')
@@ -194,23 +253,22 @@ export async function registerBundledPresets(ctx: Context, options?: RegisterBun
 
     if (priorityId !== undefined) {
       const dispose = await registerOne(priorityId)
-      ctx.effect(() => dispose)
+      if (dispose !== undefined) ctx.effect(() => dispose)
       registered.add(priorityId)
     }
 
     if (restIds.length > 0) {
       let disposed = false
       const backgroundDisposers: Array<() => Promise<void>> = []
-      const registryKey = unwrapService(ctx.get('agentPresets'))
       const ready = Promise.all(restIds.map(async id => {
         if (disposed) return
         try {
           const dispose = await registerOne(id)
           if (disposed) {
-            await dispose().catch(() => undefined)
+            await dispose?.().catch(() => undefined)
             return
           }
-          backgroundDisposers.push(dispose)
+          if (dispose !== undefined) backgroundDisposers.push(dispose)
           registered.add(id)
         } catch (error) {
           ctx.logger.warn(`dsh-tui: background registration of bundled preset "${id}" failed: ${error instanceof Error ? error.message : String(error)}`)
