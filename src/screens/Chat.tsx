@@ -1250,8 +1250,8 @@ export function Chat({
     return () => { cancelled = true }
   }, [launchpadShown, channel.ready])
   const canInstallSdk = onResolveSdkInstall !== undefined
-  const { currentId: kernelCurrentId, options: kernelOptions, open: openKernelPicker, pick: pickKernel, pickById: pickKernelById, reprobe: reprobeKernels, refresh: refreshKernels } = useKernelPicker({
-    channel, kernelVersion, kernelEntries, customAcp, launchpadShown, onProbeKernels, onSwitchBackend, canInstallSdk, dispatchOverlay,
+  const { currentId: kernelCurrentId, options: kernelOptions, probed: kernelProbed, open: openKernelPicker, pick: pickKernel, pickById: pickKernelById, reprobe: reprobeKernels, refresh: refreshKernels } = useKernelPicker({
+    channel, kernelVersion, kernelEntries, customAcp, onProbeKernels, onSwitchBackend, canInstallSdk, dispatchOverlay,
   })
   /** 自定义 ACP 后端管理向导：经 QuestionStore 无头交互增删改，完成后热刷新 /kernel 目录并重探。 */
   const openCustomAcpWizard = (): void => {
@@ -7619,7 +7619,7 @@ export function Chat({
         branch={channel.gitBranch}
         tuiVersion={tuiVersion}
         // 右下角的内核行：与选择器同一份目录，标出当前内核，点它打开选择器。
-        kernels={kernelOptions}
+        kernels={kernelProbed ? kernelOptions : kernelCurrentOption === undefined ? [] : [kernelCurrentOption]}
         onKernelPick={pauseInput => { pauseInput(); openKernelPicker() }}
         // 左下角工作目录铭牌（第七版）：点开/回车开既有 /workspace 菜单——
         // workspace-menu 在 LAUNCHPAD_OVERLAY_KINDS 里，选择器盖在落地页之上，

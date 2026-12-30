@@ -37,7 +37,7 @@
 
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
-本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位，以及在 DSH 宿主组合期间并行预注册 bundled presets 的启动优化。命令行入口 `dsh-tui` / `dst` 与 npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
+本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位，以及启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测）。命令行入口 `dsh-tui` / `dst` 与 npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
 
 
 
@@ -67,7 +67,7 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
 不是。它是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 的独立社区修改版，采用 MIT 许可；与原作者及 DeepSeek Harness 项目均无官方关联，也不代表其背书。
 
 **dsh-Cli 和 dsh-TUI 有什么区别？**
-本分支从上游 `v0.22.2` 基线起步，dsh-Cli 变更了项目与仓库身份、归属声明和元数据，并增加了 bundled presets 预注册的启动优化；全部改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-Cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
+本分支从上游 `v0.22.2` 基线起步，dsh-Cli 变更了项目与仓库身份、归属声明和元数据，并增加了 bundled presets 预注册与内核按需探测的启动优化；全部改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-Cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
 
 **支持哪些后端？**
 主后端为 DeepSeek Harness（DSH）；同时支持 Claude、Codex 与 ACP Agent（`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`）。

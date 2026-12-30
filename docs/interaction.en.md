@@ -133,9 +133,11 @@ results back to the chat screen and add no new behavior.
 - **Corner plates**: the bottom-left working directory is **clickable** — it opens the existing
   `/workspace` menu (rendered above the launchpad; `Esc` returns to the launchpad), keyboard path =
   the focus ring's last slot + `Enter`, hover/focus = text highlight; the bottom-right plate starts
-  with `dsh-tui v<TUI>`, followed by one row for **each registered backend**:
+  with `dsh-tui v<TUI>`, followed by **only the current kernel row on the launchpad by default**
+  (other backends are not probed automatically at startup). Opening the kernel picker or invoking a
+  kernel command probes the other registered backends on demand; after that probe completes,
   `▸ DSH · dsh-core v<kernel>` / `Claude · claude-code v<CLI>` (then `Codex · codex-cli v<CLI>`, and any
-  installed plugin backend after it). The name is the backend manifest's short label; `▸` marks the
+  installed plugin backend after it) each get a row. The name is the backend manifest's short label; `▸` marks the
   current kernel and the other rows stay dim; an unavailable kernel adds the reason after its version (such as *Not installed*
   or *Too old · upgrade needed*), a row whose version cannot be read shows just the name, and *Checking…* shows
   while the probe runs. Sign-in state never enters the plate — check it in the picker when switching (a signed-out

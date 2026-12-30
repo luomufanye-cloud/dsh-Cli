@@ -142,6 +142,7 @@ for (const launchpad of [false, true]) {
   const h = await boot('codex', true, 42, launchpad, true)
   try {
     check('startup channel is not ready', !h.channel.ready)
+    check(`${launchpad ? 'launchpad' : 'chat'} boot does not probe optional kernels on startup`, h.probeCalls() === 0, `probes=${h.probeCalls()}`)
     await h.command('dsh')
     check('DSH switches without waiting for optional detection', await settled(() => h.switches.join() === 'dsh'), h.view())
     await h.command('claude')

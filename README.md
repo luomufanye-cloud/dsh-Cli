@@ -38,7 +38,7 @@
 
 ## dsh-Cli vs upstream dsh-TUI
 
-This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, and a startup optimization that pre-registers bundled presets while the DSH host composes. The `dsh-tui` / `dst` commands and the npm package name are kept compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
+This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, and startup optimizations (pre-registering bundled presets while the DSH host composes, and probing optional kernels on demand instead of at launch). The `dsh-tui` / `dst` commands and the npm package name are kept compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
 
 
 
@@ -68,7 +68,7 @@ Sign in via `/auth` or `/provider` (or set `DEEPSEEK_API_KEY`), and run `/update
 No. It is an independent community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI), distributed under MIT. It is not affiliated with or endorsed by the original author or the DeepSeek Harness project.
 
 **What is the difference between dsh-Cli and dsh-TUI?**
-Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/project identity, attribution and metadata, and adds a startup optimization for bundled preset pre-registration. All changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
+Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/project identity, attribution and metadata, and adds startup optimizations (bundled preset pre-registration and on-demand kernel probing). All changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
 
 **Which backends does dsh-Cli support?**
 DeepSeek Harness (DSH) is the primary backend. Claude, Codex and ACP agents (`acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, `acp-pi`) are also supported through the shared interface.
