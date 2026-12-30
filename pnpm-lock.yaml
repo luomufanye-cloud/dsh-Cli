@@ -477,7 +477,7 @@ importers:
         version: 0.28.2
       tar:
         specifier: ^8.1.12
-        version: 8.2.0
+        version: 8.2.2
       tsx:
         specifier: ^4.0.0
         version: 4.23.16
@@ -4986,8 +4986,8 @@ packages:
     resolution: {integrity: sha512-luhJnTBpAkuVvopeND9DaowebfamxfILjbaRSKhl/OD8xEmgsS0UND8gOglJmMDwHvWNoWKFmOdvjwFaw4cnUw==}
     engines: {node: '>=22'}
 
-  tar@8.2.0:
-    resolution: {integrity: sha512-vxGfN5kBxjZVoLlDE+kbbPdhK1rwJNuY4mnltxJwXEaaxm4lxL6NfAmPdZtfPfSFnzfx61PRypIhthZrjI+U8g==}
+  tar@8.2.2:
+    resolution: {integrity: sha512-SD0n5qq4mQyn/g6I2TpxzUPzMiCquZOH2E6dRmJ/E9PfV6XFz9Al2lKnGjFIBEVG69k8xnkBCmw+RmD1y7M90w==}
     engines: {node: '>=22'}
 
   thenify-all@1.6.0:
@@ -9915,7 +9915,7 @@ snapshots:
       has-flag: 5.0.1
       supports-color: 11.0.0
 
-  tar@8.2.0: {}
+  tar@8.2.2: {}
 
   thenify-all@1.6.0:
     dependencies:
