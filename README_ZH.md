@@ -18,6 +18,15 @@
   <img alt="官方收录" src="https://img.shields.io/badge/DeepSeek%20Harness%20官方公众号-收录-4b6fff?style=flat-square&labelColor=263146">
 </p>
 
+> **关于本项目**
+>
+> **dsh-Cli** 是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)（作者 [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy)，MIT 许可）的修改版。
+> 原项目代码与文档的版权归原作者所有，本项目保留其原始许可声明；本项目与原作者无官方关联，也不代表原作者背书。
+> 第三方代码与素材的许可声明见 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) 及 `vendor/*/LICENSE`。
+> 相对上游的改动见 [CHANGES.md](CHANGES.md)。
+
+
+
 ## 快速开始
 
 - **Windows 一键安装（x64）**：从 [Releases](https://github.com/ccch1mneyyy/dsh-TUI/releases) 下载 `dsh-tui-setup-win-x64.exe` 双击运行——免管理员、全离线，内置 Node 与 DSH。

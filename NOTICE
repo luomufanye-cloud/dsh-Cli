@@ -1,0 +1,20 @@
+dsh-Cli
+=======
+
+Based on dsh-TUI — https://github.com/ccch1mneyyy/dsh-TUI
+Copyright (c) 2026, chimney (ccch1mneyyy)
+Licensed under the MIT License (see LICENSE).
+
+Modifications Copyright (c) 2026, luomufanye-cloud.
+
+Third-party components (licenses preserved in this repository):
+
+  - THIRD_PARTY_LICENSES
+      * dsh-ui-whale (lhh010) — BSD 3-Clause
+      * dsh-anchored-standard (xiaobright, DeepSeek) — MIT
+      * and others listed in that file
+  - vendor/mathjax-tex-svg — Apache License 2.0 (see vendor/mathjax-tex-svg/LICENSE, NOTICE)
+  - vendor/dsh-std — MIT (git submodule: https://github.com/T-Auto/dsh-std)
+
+This project is a community modification and is not affiliated with,
+nor endorsed by, the original author or the DeepSeek Harness project.

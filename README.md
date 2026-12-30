@@ -17,6 +17,16 @@
   <a href="https://www.npmjs.com/package/@deepseek-harness-tui/dsh-tui"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@deepseek-harness-tui/dsh-tui?style=flat-square&color=4b6fff&labelColor=263146"></a>
 </p>
 
+> **About this project**
+>
+> **dsh-Cli** is a modified version of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) by [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy), licensed under MIT.
+> Copyright of the original code and docs remains with the original author; the original license notices are kept intact.
+> This project is not affiliated with, nor endorsed by, the original author.
+> Third-party code and asset licenses are listed in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) and `vendor/*/LICENSE`.
+> See [CHANGES.md](CHANGES.md) for the modifications relative to upstream.
+
+
+
 ## Quick Start
 
 - **Windows one-click installer (x64)**: download `dsh-tui-setup-win-x64.exe` from [Releases](https://github.com/ccch1mneyyy/dsh-TUI/releases) — per-user, no admin, fully offline, with Node and DSH bundled.
