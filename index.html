@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dsh-Cli — DeepSeek Harness 终端 TUI / CLI（dsh-TUI 社区修改版）</title>
+  <meta name="description" content="dsh-Cli 是基于 dsh-TUI 的 DeepSeek Harness（DSH）终端 TUI 与自动化 CLI 社区修改版，支持 DSH、Claude、Codex 与 ACP 后端，提供分栏工作台、会话恢复/回退/迁移、主题与插件。">
+  <meta name="keywords" content="dsh-Cli,dsh cli,dsh-tui,DeepSeek Harness,DeepSeek Harness 终端,TUI,CLI,终端界面,DSH,Claude,Codex,ACP,coding agent">
+  <link rel="canonical" href="https://luomufanye-cloud.github.io/dsh-Cli/">
+  <link rel="alternate" hreflang="zh-CN" href="https://luomufanye-cloud.github.io/dsh-Cli/">
+  <link rel="alternate" hreflang="en" href="https://luomufanye-cloud.github.io/dsh-Cli/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="dsh-Cli — DeepSeek Harness 终端 TUI / CLI">
+  <meta property="og:description" content="基于 dsh-TUI 的 DeepSeek Harness 终端工作台：交互式 TUI + 无界面 CLI，支持 DSH / Claude / Codex / ACP。">
+  <meta property="og:url" content="https://luomufanye-cloud.github.io/dsh-Cli/">
+  <meta property="og:image" content="https://luomufanye-cloud.github.io/dsh-Cli/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="dsh-Cli — DeepSeek Harness 终端 TUI / CLI">
+  <meta name="twitter:description" content="基于 dsh-TUI 的 DeepSeek Harness 终端工作台：交互式 TUI + 无界面 CLI。">
+  <meta name="twitter:image" content="https://luomufanye-cloud.github.io/dsh-Cli/assets/social-preview.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3Edc%3C/text%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "dsh-Cli",
+    "alternateName": ["dsh-Cli", "dsh cli"],
+    "description": "基于 dsh-TUI 的 DeepSeek Harness 终端 TUI 与自动化 CLI 社区修改版，支持 DSH、Claude、Codex 与 ACP 后端。",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "programmingLanguage": "TypeScript",
+    "license": "https://github.com/luomufanye-cloud/dsh-Cli/blob/main/LICENSE",
+    "url": "https://luomufanye-cloud.github.io/dsh-Cli/",
+    "downloadUrl": "https://github.com/luomufanye-cloud/dsh-Cli/releases",
+    "codeRepository": "https://github.com/luomufanye-cloud/dsh-Cli",
+    "isBasedOn": "https://github.com/ccch1mneyyy/dsh-TUI"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "dsh-Cli 是 DeepSeek 或 dsh-TUI 的官方项目吗？",
+        "acceptedAnswer": { "@type": "Answer", "text": "不是。dsh-Cli 是基于 dsh-TUI 的独立社区修改版，MIT 许可，与原作者及 DeepSeek Harness 项目无官方关联，也不代表其背书。" }
+      },
+      {
+        "@type": "Question",
+        "name": "dsh-Cli 和 dsh-TUI 有什么区别？",
+        "acceptedAnswer": { "@type": "Answer", "text": "在 v0.22.2 基线，代码与上游一致；dsh-Cli 主要变更了项目与仓库身份、归属声明和元数据，后续改动记录在 CHANGES.md。" }
+      },
+      {
+        "@type": "Question",
+        "name": "dsh-Cli 支持哪些后端？",
+        "acceptedAnswer": { "@type": "Answer", "text": "主后端为 DeepSeek Harness（DSH），同时支持 Claude、Codex 与 ACP Agent。" }
+      },
+      {
+        "@type": "Question",
+        "name": "dsh-Cli 怎么安装？",
+        "acceptedAnswer": { "@type": "Answer", "text": "可从本仓库 Releases 下载 Windows 安装程序或独立包，也可从源码构建；npm install -g @deepseek-harness-tui/dsh-tui 目前安装的是同为 v0.22.2 基线的上游包。" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="index.html">dsh-Cli</a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#features">特性</a>
+        <a href="#compare">与上游对比</a>
+        <a href="#install">安装</a>
+        <a href="#faq">FAQ</a>
+        <a href="#articles">文章</a>
+        <a href="en/index.html">English</a>
+        <a href="https://github.com/luomufanye-cloud/dsh-Cli">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="badges">
+            <span class="badge">MIT</span>
+            <span class="badge">基于 dsh-TUI v0.22.2</span>
+            <span class="badge">社区修改版</span>
+          </div>
+          <h1>dsh-Cli — DeepSeek Harness 终端 TUI / CLI</h1>
+          <p class="lead">把 DeepSeek Harness（DSH）变成终端里的编程工作台：流式对话、工具审批、分栏 diff、侧栏面板、多会话管理，以及一条可脚本化的无界面 CLI。一套界面连接 DSH、Claude、Codex 与 ACP Agent。</p>
+          <div class="buttons">
+            <a class="btn primary" href="https://github.com/luomufanye-cloud/dsh-Cli">GitHub 仓库</a>
+            <a class="btn" href="https://github.com/luomufanye-cloud/dsh-Cli/releases">下载 Releases</a>
+            <a class="btn" href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/docs/README.md">使用文档</a>
+          </div>
+        </div>
+        <div class="hero-media">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="assets/hero-zh-dark.webp">
+            <img src="assets/hero-zh-light.webp" alt="dsh-Cli（基于 dsh-TUI）的 DeepSeek Harness 终端 TUI 界面" width="960" height="540">
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>终端里的 Agent 工作台</h2>
+          <p>dsh-Cli 是 dsh-TUI 的社区修改版，当前基线继承其完整能力。</p>
+        </div>
+        <div class="cards">
+          <div class="card">
+            <h3>交互式 TUI</h3>
+            <p>流式思考与回答、工具卡、分栏 diff、可调宽侧栏、时间轴跳转、鼠标选区，以及 inline / fullscreen 渲染，全部原生运行在终端中。</p>
+          </div>
+          <div class="card">
+            <h3>多内核切换</h3>
+            <p>通过 <code>/kernel</code> 在 DSH、Claude、Codex 之间切换；ACP Agent（<code>acp-agy</code>、<code>acp-opencode</code>、<code>acp-gemini</code>、<code>acp-qwen</code>、<code>acp-pi</code>）共用同一套界面。</p>
+          </div>
+          <div class="card">
+            <h3>会话与工作区</h3>
+            <p>恢复、fork、回退、归档、工作区全文搜索，管理多个工作目录，并只读导入 Claude Code / Codex / OMP / zcode / Grok Build 历史会话。</p>
+          </div>
+          <div class="card">
+            <h3>自动化 CLI</h3>
+            <p><code>dst -p "任务"</code> 无界面执行、JSON 输出、<code>dsh-tui doctor</code> 环境体检、<code>dsh-tui migrate</code> 迁移会话与 <code>safe</code> 救援模式。</p>
+          </div>
+          <div class="card">
+            <h3>主题与扩展</h3>
+            <p>雾蓝与樱两族主题、自动深浅色、自定义 JSON 主题；斜杠命令、状态栏字段、侧栏面板、场景与工作区插件扩展。</p>
+          </div>
+          <div class="card">
+            <h3>终端与安全</h3>
+            <p>差分输出、长会话虚拟化与有界缓存；审批与问卷串行呈现；退出时恢复终端状态。窗口、鼠标、剪贴板与图像协议按环境适配。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>dsh-Cli 与上游 dsh-TUI 的区别</h2>
+          <p>本分支基于 <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a> <code>v0.22.2</code>（commit <code>8f7445c0</code>，MIT）。当前是基线分支，功能代码与上游一致，后续差异会记录在 <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a>。</p>
+        </div>
+        <table class="compare">
+          <thead>
+            <tr><th>项目</th><th>dsh-Cli（本仓库）</th><th>dsh-TUI（上游）</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>项目身份</th><td>社区修改版仓库，独立维护</td><td>原作者主仓库</td></tr>
+            <tr><th>当前功能代码</th><td>与 <code>v0.22.2</code> 基线一致</td><td><code>v0.22.2</code></td></tr>
+            <tr><th>命令与包名</th><td><code>dsh-tui</code> / <code>dst</code>，保持兼容</td><td><code>dsh-tui</code> / <code>dst</code></td></tr>
+            <tr><th>归属与许可</th><td>保留原作者版权与 MIT，并补充 fork 声明</td><td>原作者版权，MIT</td></tr>
+            <tr><th>后续改动</th><td>逐项记录在 <code>CHANGES.md</code></td><td>上游发布说明</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>快速开始</h2>
+          <p>当前 DSH 宿主需要 Node <code>^24.22.3 || &gt;=26.13.1</code>；从源码构建需要 Node <code>^22.19 || &gt;=24</code> 与 pnpm 11。</p>
+        </div>
+        <div class="steps">
+          <div class="card">
+            <h3>1. 下载本仓库构建产物</h3>
+            <p>从 <a href="https://github.com/luomufanye-cloud/dsh-Cli/releases">dsh-Cli Releases</a> 获取 Windows 安装程序 <code>dsh-tui-setup-win-x64.exe</code> 或各平台独立包。基线产物暂时沿用上游 <code>dsh-tui-*</code> 文件名。</p>
+          </div>
+          <div class="card">
+            <h3>2. 安装上游 npm 包（同基线）</h3>
+            <p>本 fork 尚未发布到 npm；该命令安装的是同为 <code>v0.22.2</code> 基线的上游包。</p>
+            <pre><code>npm install -g @deepseek-ai/dsh \
+  @deepseek-harness-tui/dsh-tui</code></pre>
+          </div>
+          <div class="card">
+            <h3>3. 从源码构建</h3>
+            <p>需要子模块与 pnpm：</p>
+            <pre><code>git clone --recurse-submodules \
+  https://github.com/luomufanye-cloud/dsh-Cli.git
+cd dsh-Cli
+pnpm install --frozen-lockfile
+pnpm build</code></pre>
+          </div>
+        </div>
+        <div class="callout">升级 DSH <code>0.4.0-rc.1</code> 前，请备份 <code>&lt;DSH_HOME&gt;/storages/</code> 下的 <code>workspace.json</code> 与 <code>schedule.json</code>；迁移是单向的。Windows 默认 profile 策略为 <code>danger-full-access</code> 且免审批，操作敏感凭证或不可信仓库前请先收紧权限。</div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>常见问题（FAQ）</h2>
+        </div>
+        <div class="faq-item">
+          <h3>dsh-Cli 是 DeepSeek 或 dsh-TUI 的官方项目吗？</h3>
+          <p>不是。它是基于 dsh-TUI 的独立社区修改版，采用 MIT 许可；与原作者及 DeepSeek Harness 项目均无官方关联，也不代表其背书。</p>
+        </div>
+        <div class="faq-item">
+          <h3>dsh-Cli 和 dsh-TUI 有什么区别？</h3>
+          <p>在 <code>v0.22.2</code> 基线，代码与上游一致；dsh-Cli 主要变更了项目与仓库身份、归属声明和元数据，后续改动记录在 CHANGES.md。</p>
+        </div>
+        <div class="faq-item">
+          <h3>支持哪些后端？</h3>
+          <p>主后端为 DeepSeek Harness（DSH），同时支持 Claude、Codex 与 ACP Agent（acp-agy、acp-opencode、acp-gemini、acp-qwen、acp-pi）。</p>
+        </div>
+        <div class="faq-item">
+          <h3>为什么命令还叫 dsh-tui / dst？</h3>
+          <p>为了兼容既有 profile、文档与脚本；当前基线的命令名与 npm 包名都保持与上游兼容。</p>
+        </div>
+        <div class="faq-item">
+          <h3>怎么安装 dsh-Cli？</h3>
+          <p>从本仓库 Releases 下载构建产物，或从源码构建；<code>npm install -g @deepseek-harness-tui/dsh-tui</code> 目前安装的是上游包（同为 <code>v0.22.2</code> 基线）。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="articles">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>指南与文章</h2>
+          <p>面向搜索与上手的中文长文，也欢迎转载到知乎 / 掘金 / CSDN 等平台并注明来源。</p>
+        </div>
+        <div class="articles">
+          <div class="article-card">
+            <h3><a href="articles/dsh-cli-guide.html">dsh-Cli 是什么？dsh-TUI 社区修改版安装与使用指南</a></h3>
+            <p>讲清 dsh-Cli 与上游 dsh-TUI 的关系、能做什么、如何安装、常见问题。</p>
+            <a href="articles/dsh-cli-guide.html">阅读全文 →</a>
+          </div>
+          <div class="article-card">
+            <h3><a href="articles/deepseek-harness-terminal.html">DeepSeek Harness 终端工作台怎么用：多内核、会话与自动化 CLI</a></h3>
+            <p>从 DSH 到 Claude / Codex / ACP，了解终端 TUI 的会话管理、快捷键与无界面自动化。</p>
+            <a href="articles/deepseek-harness-terminal.html">阅读全文 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p>dsh-Cli 是基于 <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a>（作者 chimney / ccch1mneyyy，MIT 许可）的社区修改版。原项目代码与文档版权归原作者所有，本项目保留其许可声明，与原作者及 DeepSeek Harness 项目无官方关联。</p>
+      <p><a href="https://github.com/luomufanye-cloud/dsh-Cli">GitHub</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/NOTICE">NOTICE</a></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What is dsh-Cli? Install and usage guide for the dsh-TUI community fork | dsh-Cli</title>
+  <meta name="description" content="dsh-Cli is a community fork of dsh-TUI: a terminal TUI and automation CLI for DeepSeek Harness. Learn what it is, how it relates to dsh-TUI, which backends it supports, and how to install it.">
+  <meta name="keywords" content="dsh-Cli,dsh cli,dsh-tui,DeepSeek Harness terminal UI,TUI,CLI,dsh-tui fork,dsh-tui install">
+  <link rel="canonical" href="https://luomufanye-cloud.github.io/dsh-Cli/en/articles/dsh-cli-guide.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="What is dsh-Cli? Install and usage guide for the dsh-TUI community fork">
+  <meta property="og:description" content="dsh-Cli is a community fork of dsh-TUI: a terminal TUI and automation CLI for DeepSeek Harness.">
+  <meta property="og:url" content="https://luomufanye-cloud.github.io/dsh-Cli/en/articles/dsh-cli-guide.html">
+  <meta property="og:image" content="https://luomufanye-cloud.github.io/dsh-Cli/assets/social-preview.png">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="../index.html">dsh-Cli</a>
+      <nav class="nav-links">
+        <a href="../index.html">Home</a>
+        <a href="../../index.html">简体中文</a>
+        <a href="https://github.com/luomufanye-cloud/dsh-Cli">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="article-shell">
+    <div class="wrap">
+      <a class="back" href="../index.html">← Back to dsh-Cli home</a>
+      <article>
+        <h1>What is dsh-Cli? Install and usage guide for the dsh-TUI community fork</h1>
+        <p class="meta">Project: dsh-Cli · Based on dsh-TUI v0.22.2 (MIT) · Community fork</p>
+
+        <p><strong>dsh-Cli</strong> is a terminal workbench for <strong>DeepSeek Harness (DSH)</strong>, shipped as an interactive terminal UI (TUI) and a headless automation CLI. It is a community fork of <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a> (by chimney / ccch1mneyyy, MIT licensed). It is not affiliated with or endorsed by the original author or the DeepSeek Harness project.</p>
+
+        <h2>What it can do</h2>
+        <ul>
+          <li><strong>Interactive TUI</strong>: multi-turn agent chat with streaming thinking and answers, tool cards, split-pane diffs, resizable side panels, timeline jumps, mouse selection and inline/fullscreen rendering.</li>
+          <li><strong>Multiple kernels</strong>: DSH is the primary backend, with Claude, Codex and ACP agents (<code>acp-agy</code>, <code>acp-opencode</code>, <code>acp-gemini</code>, <code>acp-qwen</code>, <code>acp-pi</code>) sharing the same UI via <code>/kernel</code> or <code>dsh-tui --backend &lt;id&gt;</code>.</li>
+          <li><strong>Sessions and workspaces</strong>: resume, fork, rewind, archive, workspace full-text search, multiple workspace folders, and read-only import of Claude Code / Codex / OMP / zcode / Grok Build histories with <code>dsh-tui migrate</code>.</li>
+          <li><strong>Automation CLI</strong>: headless <code>dst -p "task"</code> runs, JSON output, <code>dsh-tui doctor</code>, <code>migrate</code> and <code>safe</code> rescue mode.</li>
+          <li><strong>Themes and plugins</strong>: Mist Blue / Sakura Pink families, automatic light/dark detection, custom JSON themes, slash commands, status-bar fields and side-panel extensions.</li>
+        </ul>
+
+        <h2>dsh-Cli vs dsh-TUI</h2>
+        <p>This fork is based on dsh-TUI <code>v0.22.2</code> (commit <code>8f7445c0</code>). At this baseline the functional code is identical to upstream. dsh-Cli currently changes the project and repository identity, preserves original copyright and MIT notices, adds fork attribution (<code>NOTICE</code>, README notes), and updates package metadata and documentation. Future changes are tracked in <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a>. Command names <code>dsh-tui</code> / <code>dst</code> and the npm package name stay compatible with upstream.</p>
+
+        <h2>Install</h2>
+        <h3>1. Download this fork's builds</h3>
+        <p>Get the Windows installer <code>dsh-tui-setup-win-x64.exe</code> or a standalone bundle from <a href="https://github.com/luomufanye-cloud/dsh-Cli/releases">dsh-Cli Releases</a>. These artifacts are built from this repository; baseline file names still use the upstream <code>dsh-tui-*</code> prefix.</p>
+        <h3>2. Install the upstream npm package (same baseline)</h3>
+        <pre><code>npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
+dsh-tui   # or short alias: dst</code></pre>
+        <p>Current DSH hosts require Node <code>^24.22.3 || &gt;=26.13.1</code>. Because this fork is not yet published to npm, this installs the upstream package with the same <code>v0.22.2</code> baseline.</p>
+        <h3>3. Build from source</h3>
+        <pre><code>git clone --recurse-submodules https://github.com/luomufanye-cloud/dsh-Cli.git
+cd dsh-Cli
+pnpm install --frozen-lockfile
+pnpm build</code></pre>
+        <p>Source builds require Node <code>^22.19 || &gt;=24</code> and pnpm 11. See the <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/docs/contributing.md">contributing guide</a> for the verification matrix.</p>
+
+        <h2>Notes</h2>
+        <ul>
+          <li>Sign in via <code>/auth</code> or <code>/provider</code>, or set <code>DEEPSEEK_API_KEY</code>.</li>
+          <li>Before upgrading to DSH <code>0.4.0-rc.1</code>, back up <code>&lt;DSH_HOME&gt;/storages/workspace.json</code> and <code>schedule.json</code>; the migration is one-way.</li>
+          <li>On Windows the default profile uses <code>danger-full-access</code> without approval; tighten permissions before handling sensitive credentials or untrusted repositories.</li>
+        </ul>
+
+        <h2>FAQ</h2>
+        <p><strong>Is it official?</strong> No. It is an independent community fork under MIT, not affiliated with or endorsed by the original author or DeepSeek Harness.</p>
+        <p><strong>Why are the commands still dsh-tui / dst?</strong> To stay compatible with existing profiles, docs and scripts; command and package names remain upstream-compatible at this baseline.</p>
+        <p><strong>Where to report issues?</strong> Use <a href="https://github.com/luomufanye-cloud/dsh-Cli/issues">dsh-Cli Issues</a>.</p>
+      </article>
+    </div>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <p>dsh-Cli is a community fork of dsh-TUI by chimney (ccch1mneyyy), licensed under MIT. Not affiliated with or endorsed by the original author or the DeepSeek Harness project.</p>
+      <p><a href="https://github.com/luomufanye-cloud/dsh-Cli">GitHub</a> · <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/LICENSE">MIT License</a></p>
+    </div>
+  </footer>
+</body>
+</html>
