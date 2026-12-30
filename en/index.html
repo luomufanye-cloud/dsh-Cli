@@ -52,7 +52,7 @@
       {
         "@type": "Question",
         "name": "What is the difference between dsh-Cli and dsh-TUI?",
-        "acceptedAnswer": { "@type": "Answer", "text": "At the v0.22.2 baseline the code is identical to upstream; dsh-Cli changes the repository/project identity, attribution and metadata. Future changes are tracked in CHANGES.md." }
+        "acceptedAnswer": { "@type": "Answer", "text": "This fork starts from the dsh-TUI v0.22.2 baseline; dsh-Cli changes the repository/project identity, attribution and metadata, and adds a startup optimization that pre-registers bundled presets. All changes are tracked in CHANGES.md." }
       },
       {
         "@type": "Question",
@@ -149,7 +149,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2>dsh-Cli vs upstream dsh-TUI</h2>
-          <p>This fork is based on <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a> <code>v0.22.2</code> (commit <code>8f7445c0</code>, MIT). It is currently a baseline fork: the functional code is identical to upstream, and future differences are recorded in <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a>.</p>
+          <p>This fork starts from <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a> <code>v0.22.2</code> (commit <code>8f7445c0</code>, MIT). Current changes cover the project/repository identity, attribution, package metadata, and a startup optimization that pre-registers bundled presets while the DSH host composes; all changes are recorded in <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a>.</p>
         </div>
         <table class="compare">
           <thead>
@@ -157,7 +157,7 @@
           </thead>
           <tbody>
             <tr><th>Project identity</th><td>Community fork, independently maintained</td><td>Original author's main repository</td></tr>
-            <tr><th>Functional code</th><td>Same as the <code>v0.22.2</code> baseline</td><td><code>v0.22.2</code></td></tr>
+            <tr><th>Functional code</th><td>Starts from the <code>v0.22.2</code> baseline, includes bundled-preset pre-registration startup optimization</td><td><code>v0.22.2</code></td></tr>
             <tr><th>Commands &amp; package</th><td><code>dsh-tui</code> / <code>dst</code>, kept compatible</td><td><code>dsh-tui</code> / <code>dst</code></td></tr>
             <tr><th>Attribution &amp; license</th><td>Preserves original copyright and MIT, adds fork notices</td><td>Original copyright, MIT</td></tr>
             <tr><th>Future changes</th><td>Tracked item by item in <code>CHANGES.md</code></td><td>Upstream release notes</td></tr>
@@ -208,7 +208,7 @@ pnpm build</code></pre>
         </div>
         <div class="faq-item">
           <h3>What is the difference between dsh-Cli and dsh-TUI?</h3>
-          <p>At the <code>v0.22.2</code> baseline the code is identical to upstream; dsh-Cli changes the repository/project identity, attribution and metadata. Future changes are tracked in CHANGES.md.</p>
+          <p>This fork starts from the dsh-TUI <code>v0.22.2</code> baseline; dsh-Cli changes the repository/project identity, attribution and metadata, and adds a startup optimization that pre-registers bundled presets. All changes are tracked in CHANGES.md.</p>
         </div>
         <div class="faq-item">
           <h3>Which backends does dsh-Cli support?</h3>

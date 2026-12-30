@@ -52,7 +52,7 @@
       {
         "@type": "Question",
         "name": "dsh-Cli 和 dsh-TUI 有什么区别？",
-        "acceptedAnswer": { "@type": "Answer", "text": "在 v0.22.2 基线，代码与上游一致；dsh-Cli 主要变更了项目与仓库身份、归属声明和元数据，后续改动记录在 CHANGES.md。" }
+        "acceptedAnswer": { "@type": "Answer", "text": "本分支从 dsh-TUI v0.22.2 基线起步；dsh-Cli 变更了项目与仓库身份、归属声明和元数据，并增加了 bundled presets 预注册的启动优化，全部改动记录在 CHANGES.md。" }
       },
       {
         "@type": "Question",
@@ -149,7 +149,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2>dsh-Cli 与上游 dsh-TUI 的区别</h2>
-          <p>本分支基于 <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a> <code>v0.22.2</code>（commit <code>8f7445c0</code>，MIT）。当前是基线分支，功能代码与上游一致，后续差异会记录在 <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a>。</p>
+          <p>本分支从 <a href="https://github.com/ccch1mneyyy/dsh-TUI">dsh-TUI</a> <code>v0.22.2</code>（commit <code>8f7445c0</code>，MIT）起步。当前改动包括项目与仓库身份、归属声明、包元数据，以及 bundled presets 预注册的启动优化；全部改动记录在 <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a>。</p>
         </div>
         <table class="compare">
           <thead>
@@ -157,7 +157,7 @@
           </thead>
           <tbody>
             <tr><th>项目身份</th><td>社区修改版仓库，独立维护</td><td>原作者主仓库</td></tr>
-            <tr><th>当前功能代码</th><td>与 <code>v0.22.2</code> 基线一致</td><td><code>v0.22.2</code></td></tr>
+            <tr><th>功能代码</th><td>从 <code>v0.22.2</code> 基线起步，含 bundled presets 预注册启动优化</td><td><code>v0.22.2</code></td></tr>
             <tr><th>命令与包名</th><td><code>dsh-tui</code> / <code>dst</code>，保持兼容</td><td><code>dsh-tui</code> / <code>dst</code></td></tr>
             <tr><th>归属与许可</th><td>保留原作者版权与 MIT，并补充 fork 声明</td><td>原作者版权，MIT</td></tr>
             <tr><th>后续改动</th><td>逐项记录在 <code>CHANGES.md</code></td><td>上游发布说明</td></tr>
@@ -208,7 +208,7 @@ pnpm build</code></pre>
         </div>
         <div class="faq-item">
           <h3>dsh-Cli 和 dsh-TUI 有什么区别？</h3>
-          <p>在 <code>v0.22.2</code> 基线，代码与上游一致；dsh-Cli 主要变更了项目与仓库身份、归属声明和元数据，后续改动记录在 CHANGES.md。</p>
+          <p>本分支从 dsh-TUI <code>v0.22.2</code> 基线起步；dsh-Cli 变更了项目与仓库身份、归属声明和元数据，并增加了 bundled presets 预注册的启动优化，全部改动记录在 CHANGES.md。</p>
         </div>
         <div class="faq-item">
           <h3>支持哪些后端？</h3>

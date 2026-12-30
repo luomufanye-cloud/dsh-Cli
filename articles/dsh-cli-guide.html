@@ -46,14 +46,15 @@
         </ul>
 
         <h2>二、dsh-Cli 和 dsh-TUI 有什么区别</h2>
-        <p>当前分支基于 dsh-TUI <code>v0.22.2</code>（commit <code>8f7445c0</code>）。在这个基线上，功能代码与上游一致；dsh-Cli 的改动主要是：</p>
+        <p>当前分支从 dsh-TUI <code>v0.22.2</code>（commit <code>8f7445c0</code>）起步。当前改动主要包括：</p>
         <ul>
           <li>项目与仓库更名为 <strong>dsh-Cli</strong>，独立维护仓库；</li>
           <li>保留原作者版权与 MIT 许可，并补充 <code>NOTICE</code>、来源说明与「不关联、不背书」声明；</li>
           <li>更新包元数据与 README 定位，并记录相对上游的改动到 <code>CHANGES.md</code>；</li>
+          <li>启动优化：在 DSH 宿主组合期间并行预注册 bundled presets，缩短启动会话 attach 阶段的等待；</li>
           <li>命令行入口 <code>dsh-tui</code> / <code>dst</code> 与 npm 包名保持与上游兼容。</li>
         </ul>
-        <div class="callout">不要把它理解为「dsh-Cli 目前比 dsh-TUI 多很多功能」。当前它是同一代码基线的社区分支；后续差异请以仓库里的 <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a> 为准。</div>
+        <div class="callout">不要把它理解为「dsh-Cli 目前比 dsh-TUI 多很多功能」。当前它以同一代码基线为起点，新增了启动优化；后续差异请以仓库里的 <a href="https://github.com/luomufanye-cloud/dsh-Cli/blob/main/CHANGES.md">CHANGES.md</a> 为准。</div>
 
         <h2>三、怎么安装 dsh-Cli</h2>
         <p>有三种路径，按你想要的版本选择：</p>
@@ -62,7 +63,7 @@
         <h3>2. 通过 npm 安装（当前装到的是同基线上游包）</h3>
         <pre><code>npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
 dsh-tui   # 或短别名 dst</code></pre>
-        <p>当前 DSH 宿主需要 Node <code>^24.22.3 || &gt;=26.13.1</code>。由于本 fork 尚未发布到 npm，上面命令安装的是上游包，但与本仓库当前 <code>v0.22.2</code> 基线代码一致。</p>
+        <p>当前 DSH 宿主需要 Node <code>^24.22.3 || &gt;=26.13.1</code>。由于本 fork 尚未发布到 npm，上面命令安装的是上游包，不包含本仓库新增的启动优化；如需该优化，请使用本仓库 Releases 或从源码构建。</p>
         <h3>3. 从源码构建</h3>
         <pre><code>git clone --recurse-submodules https://github.com/luomufanye-cloud/dsh-Cli.git
 cd dsh-Cli
