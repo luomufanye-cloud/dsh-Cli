@@ -277,11 +277,11 @@ const cleanManifest = {
 {
   const r = run(['doctor'])
   const expected = [
-    `dsh-tui doctor · @deepseek-harness-tui/dsh-tui ${ownVersion}`,
+        `dsh-cli doctor · @deepseek-harness-tui/dsh-tui ${ownVersion}`,
     `✓ node: ${process.version} · ${process.platform} ${process.arch}`,
     `✗ dsh: 未找到——请先安装：  npm install -g @deepseek-ai/dsh`,
     `✗ pnpm: 未找到——安装/升级需要它：  npm install -g pnpm`,
-    `✗ profile: 未安装——运行一次 \`dsh-tui\` 即可自举  (${join(emptyHome, 'profiles', 'dsh-tui')})`,
+    `✗ profile: 未安装——运行一次 \`dsh-cli\` 即可自举  (${join(emptyHome, 'profiles', 'dsh-tui')})`,
     `✗ DEEPSEEK_API_KEY: 未设置——环境变量与 DSH 凭据库中都没有 DEEPSEEK_API_KEY`,
     // 裸组合时代的根配置 ~/.dsh-tui/cordis.yml 不再恒报 ✗：profile 安装不使用
     // 它，也没有任何代码读它，缺席是常态（只有它存在时才列出）。
@@ -344,19 +344,19 @@ const cleanManifest = {
     const r = runFb()
     // 判「有没有 safe 提示」必须断真正的提示串：沙箱临时目录叫 verify-safe-*，
     // 用 includes('safe') 会把任何带路径的子进程噪声当成提示（假敏感）。
-    check('fallback: exit 0 无提示', r.status === 0 && !r.stderr.includes('dsh-tui safe'), `status=${r.status}`)
+  check('fallback: exit 0 无提示', r.status === 0 && !r.stderr.includes('dsh-cli safe'), `status=${r.status}`)
   }
   {
     const r = runFb({ DSH_STUB_PROFILE_EXIT: '42' })
     check(
       'fallback: exit 42 → 保留 profileExited 诊断 + 追加 safeHint + 退出码保真',
-      r.status === 42 && r.stderr.includes('退出码 42') && r.stderr.includes('dsh-tui safe') && r.stderr.indexOf('已退出') < r.stderr.indexOf('safe'),
+  r.status === 42 && r.stderr.includes('退出码 42') && r.stderr.includes('dsh-cli safe') && r.stderr.indexOf('已退出') < r.stderr.indexOf('safe'),
       `status=${r.status}`,
     )
   }
   {
     const r = runFb({ DSH_STUB_PROFILE_EXIT: '42', DSH_TUI_LANG: 'en' })
-    check('fallback: safeHint 双语', r.stderr.includes('Run dsh-tui safe'), `status=${r.status}`)
+  check('fallback: safeHint 双语', r.stderr.includes('Run dsh-cli safe'), `status=${r.status}`)
   }
   {
     // --backend 的闭集校验在 P0 放宽成 id 语法校验（D1）：合法但没装的 id
@@ -387,7 +387,7 @@ const cleanManifest = {
     // 信号名必须是 'SIGINT'：Node 的 process.kill 不做前缀补全，裸 'INT' 直接
     // 抛 ERR_UNKNOWN_SIGNAL（实测）。
     const r = runFb({ DSH_STUB_PROFILE_SIGNAL: 'SIGINT' })
-    check('fallback: 信号透传且无 safe 提示', r.status === null && r.signal === 'SIGINT' && !r.stderr.includes('dsh-tui safe'), `signal=${r.signal}`)
+  check('fallback: 信号透传且无 safe 提示', r.status === null && r.signal === 'SIGINT' && !r.stderr.includes('dsh-cli safe'), `signal=${r.signal}`)
   }
 }
 

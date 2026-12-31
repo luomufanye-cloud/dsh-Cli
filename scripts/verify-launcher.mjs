@@ -542,7 +542,7 @@ check('shim: reinstall hint names the npm command', r.stderr.includes(`npm insta
   check('patch sync (#2218): warns and leaves file untouched when DSH_TUI_UPDATE_LAUNCHER=0',
     warnedOnly.status === 0
       && warnedOnly.stderr.includes('cordis.patch.yml')
-      && warnedOnly.stderr.includes('dsh-tui update')
+  && warnedOnly.stderr.includes('dsh-cli update')
       && warnedOnly.stderr.includes(`npm install -g --legacy-peer-deps ${PACKAGE}@${ownVersion}`)
       && readFileSync(join(npmLauncherPkg, 'cordis.patch.yml')).equals(stalePatch))
 
@@ -619,7 +619,7 @@ const entryNoDsh = { ...envNoDsh, DSH_TUI_HOST_ENTRY: undefined }
 r = runBin([], { ...entryNoDsh, DSH_TUI_LANG: 'en' })
 check('entry route: a missing dsh prints the install guidance, with no delegation or profile/safe-mode hints',
   r.status === 1 && r.stderr.includes('dsh CLI not found')
-  && !/cannot start dsh|cannot host this launch|dsh profile exited|dsh-tui safe/u.test(r.stderr), r.stderr)
+  && !/cannot start dsh|cannot host this launch|dsh profile exited|dsh-cli safe/u.test(r.stderr), r.stderr)
 
 // --- 7. 内核分流 ----------------------------------------------------------------
 // 没有 TTY，入口里的运行时以「需要交互终端」失败——正好证明走的是入口。

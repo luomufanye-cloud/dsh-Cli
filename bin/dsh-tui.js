@@ -278,13 +278,13 @@ const MSG = {
       `  ${dir}\n` +
       `  pnpm treats this half-installed profile as already up to date, so every retry\n` +
       `  reports success while boot keeps failing. Recovery:\n` +
-      `  rm -rf ${dir} && dsh-tui`,
+      `  rm -rf ${dir} && dsh-cli`,
     zh: dir =>
       `[dsh-tui] 安装报告成功，但插件包仍不可读：\n` +
       `  ${dir}\n` +
       `  pnpm 把半残的 profile 视为已装好，重试永远「成功」而启动照旧崩溃。\n` +
       `  恢复方法：\n` +
-      `  rm -rf ${dir} 后重新运行 dsh-tui`,
+      `  rm -rf ${dir} 后重新运行 dsh-cli`,
   },
   launchFailed: {
     en: err => `[dsh-tui] Failed to launch: ${err.message}`,
@@ -312,16 +312,16 @@ const MSG = {
     zh: code => `dsh-tui 异常退出（码 ${code}）。进入安全模式？[Y/n] `,
   },
   safeHint: {
-    en: code => `[dsh-tui] Exited with code ${code}. Run dsh-tui safe for diagnostics and repair guidance.`,
-    zh: code => `[dsh-tui] 异常退出（码 ${code}）。可运行 dsh-tui safe 进入安全模式`,
+    en: code => `[dsh-tui] Exited with code ${code}. Run dsh-cli safe for diagnostics and repair guidance.`,
+    zh: code => `[dsh-tui] 异常退出（码 ${code}）。可运行 dsh-cli safe 进入安全模式`,
   },
   safeRetrySignaled: {
     en: signal => `[dsh-tui] retry signaled: ${signal}`,
     zh: signal => `[dsh-tui] 重试被信号中断：${signal}`,
   },
   safeTitle: {
-    en: role => `dsh-tui safe · safe mode (read-only control plane)  [${role}]`,
-    zh: role => `dsh-tui safe · 安全模式（控制面只读）  [${role}]`,
+    en: role => `dsh-cli safe · safe mode (read-only control plane)  [${role}]`,
+    zh: role => `dsh-cli safe · 安全模式（控制面只读）  [${role}]`,
   },
   safeIgnoredArgs: {
     en: n => `[dsh-tui] ignored ${n} extra argument(s) after \`safe\``,
@@ -491,7 +491,7 @@ const MSG = {
       notReadyReason: 'profile not ready (missing or half-installed)',
       uninstallThird: '  # Remove third-party plugins (one by one):',
       nothingThird: '  # No third-party direct dependencies to uninstall',
-      reinstallTui: '  # Reinstall/align the TUI (see dsh-tui doctor for the version):',
+      reinstallTui: '  # Reinstall/align the TUI (see dsh-cli doctor for the version):',
       versionPlaceholder: '<version>',
       diagnostics: '  # Environment diagnostics:',
       globalUpgrade: '  # Global upgrade when the launcher is too old:',
@@ -506,7 +506,7 @@ const MSG = {
       notReadyReason: 'profile 未就绪（未安装或残缺）',
       uninstallThird: '  # 卸载第三方插件（逐个执行）:',
       nothingThird: '  # 无第三方直接依赖可卸载',
-      reinstallTui: '  # 重装/对齐 TUI（版本见 dsh-tui doctor）:',
+      reinstallTui: '  # 重装/对齐 TUI（版本见 dsh-cli doctor）:',
       versionPlaceholder: '<版本>',
       diagnostics: '  # 环境诊断:',
       globalUpgrade: '  # 启动器过旧时的全局升级:',
@@ -526,18 +526,18 @@ const MSG = {
       pnpmMissing: 'not found — needed for install/update:  npm install -g pnpm',
       pnpmUnsupported: v => `${v} is unsupported for installation; pnpm ${MIN_INSTALL_PNPM_MAJOR}+ is required:  npm install -g pnpm`,
       pnpmUnknown: `cannot determine the pnpm version — installation needs pnpm ${MIN_INSTALL_PNPM_MAJOR}+:  npm install -g pnpm`,
-      profileMissing: 'not installed — run `dsh-tui` once to bootstrap it',
+      profileMissing: 'not installed — run `dsh-cli` once to bootstrap it',
       aligned: 'aligned',
       profileNewer: v => `profile is newer — align the launcher:  npm install -g ${PACKAGE}@${v}`,
       profileOlder: v => `profile is older — align it:  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}`,
       launcherFilesOutOfSync: (file, v, pm) =>
-        `launcher file ${file} is out of sync — run \`dsh-tui update\` (or \`${launchInstallCommand(pm, v)}\`)`,
+        `launcher file ${file} is out of sync — run \`dsh-cli update\` (or \`${launchInstallCommand(pm, v)}\`)`,
       profileFileMissing: (file, v) =>
         `profile file ${file} is missing — align it:  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}`,
       profileFileStale: (file, v) =>
         `profile file ${file} is older than the launcher copy — reinstall the profile:  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}`,
       filesDifferUnknown: (file, v) =>
-        `launcher and profile file ${file} differ and neither is provably newer — reinstall the profile:  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}  (or \`dsh-tui update\`)`,
+        `launcher and profile file ${file} differ and neither is provably newer — reinstall the profile:  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}  (or \`dsh-cli update\`)`,
       keySet: 'set',
       keySetEnv: 'set (environment)',
       keySetStore: 'set (DSH credential store)',
@@ -549,18 +549,18 @@ const MSG = {
       pnpmMissing: '未找到——安装/升级需要它：  npm install -g pnpm',
       pnpmUnsupported: v => `${v} 不支持安装；需要 pnpm ${MIN_INSTALL_PNPM_MAJOR}+：  npm install -g pnpm`,
       pnpmUnknown: `无法判断 pnpm 版本——安装需要 pnpm ${MIN_INSTALL_PNPM_MAJOR}+：  npm install -g pnpm`,
-      profileMissing: '未安装——运行一次 `dsh-tui` 即可自举',
+      profileMissing: '未安装——运行一次 `dsh-cli` 即可自举',
       aligned: '已对齐',
       profileNewer: v => `profile 较新——对齐启动器：  npm install -g ${PACKAGE}@${v}`,
       profileOlder: v => `profile 较旧——对齐它：  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}`,
       launcherFilesOutOfSync: (file, v, pm) =>
-        `启动器文件 ${file} 未同步——运行 \`dsh-tui update\`（或 \`${launchInstallCommand(pm, v)}\`）`,
+        `启动器文件 ${file} 未同步——运行 \`dsh-cli update\`（或 \`${launchInstallCommand(pm, v)}\`）`,
       profileFileMissing: (file, v) =>
         `profile 文件 ${file} 缺失——修复它：  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}`,
       profileFileStale: (file, v) =>
         `profile 文件 ${file} 比启动器副本旧——重装 profile：  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}`,
       filesDifferUnknown: (file, v) =>
-        `启动器与 profile 的文件 ${file} 不一致，且无法证明哪一侧更新——请重装 profile：  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}（或 \`dsh-tui update\`）`,
+        `启动器与 profile 的文件 ${file} 不一致，且无法证明哪一侧更新——请重装 profile：  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${v}（或 \`dsh-cli update\`）`,
       keySet: '已设置',
       keySetEnv: '已设置（环境变量）',
       keySetStore: '已设置（DSH 凭据库）',
@@ -579,10 +579,10 @@ const MSG = {
   migrateUnavailable: {
     en:
       `[dsh-tui] \`migrate\` needs the profile's compiled copy, but it is missing or too old to carry the CLI entry.\n` +
-      `Update first:\n  dsh-tui update`,
+      `Update first:\n  dsh-cli update`,
     zh:
       `[dsh-tui] \`migrate\` 需要 profile 的编译产物，但它缺失或版本过旧、不含 CLI 入口。\n` +
-      `请先升级：\n  dsh-tui update`,
+      `请先升级：\n  dsh-cli update`,
   },
   migrateFailed: {
     en: reason => `[dsh-tui] \`migrate\` could not run: ${reason}`,
@@ -590,7 +590,7 @@ const MSG = {
   },
   updateHelpText: {
     en:
-      `Usage: dsh-tui|dst update [help|--help|-h]
+      `Usage: dsh-cli update [help|--help|-h]
 
 ` +
       `Align the TUI profile, dsh engine, and global launcher as one set.
@@ -600,7 +600,7 @@ const MSG = {
 ` +
       `  -h, --help             Show this help without modifying the installation`,
     zh:
-      `用法：dsh-tui|dst update [help|--help|-h]
+      `用法：dsh-cli update [help|--help|-h]
 
 ` +
       `一次对齐 TUI profile、dsh 引擎与全局启动器。
@@ -611,8 +611,8 @@ const MSG = {
       `  -h, --help             显示本帮助（不修改当前安装）`,
   },
   updateUnknownArg: {
-    en: arg => `[dsh-tui] \`update\` does not accept \`${arg}\`. Run \`dsh-tui update --help\` for usage.`,
-    zh: arg => `[dsh-tui] \`update\` 不接受参数 \`${arg}\`。运行 \`dsh-tui update --help\` 查看用法。`,
+    en: arg => `[dsh-tui] \`update\` does not accept \`${arg}\`. Run \`dsh-cli update --help\` for usage.`,
+    zh: arg => `[dsh-tui] \`update\` 不接受参数 \`${arg}\`。运行 \`dsh-cli update --help\` 查看用法。`,
   },
   workspaceDirInvalid: {
     en: value => `[dsh-tui] workspace folder does not exist or is not a directory: ${value}\n` +
@@ -622,9 +622,9 @@ const MSG = {
   },
   helpText: {
     en:
-      `Usage: dsh-tui|dst [command] [options] [path1 [path2 ...]] [prompt]\n\n` +
+      `Usage: dsh-cli [command] [options] [path1 [path2 ...]] [prompt]\n\n` +
       `Commands:\n` +
-      `  run / -p              Run one non-interactive DSH task (dst cli --help)\n` +
+      `  run / -p              Run one non-interactive DSH task (dsh-cli cli --help)\n` +
       `  cli <command>          Independent automation CLI and management commands\n` +
       `  dsh <argv...>          Forward native DSH arguments unchanged\n` +
       `  update                 Align the TUI, dsh engine and global launcher as one set\n` +
@@ -655,9 +655,9 @@ const MSG = {
       `Leading DSH options (e.g. --dump-config, --patch <path>) are forwarded unchanged.\n` +
       `Other arguments go to the app in \`dsh --profile ${PROFILE}\`.`,
     zh:
-      `用法：dsh-tui|dst [命令] [选项] [路径1 [路径2 ...]] [提示词]\n\n` +
+      `用法：dsh-cli [命令] [选项] [路径1 [路径2 ...]] [提示词]\n\n` +
       `命令：\n` +
-      `  run / -p              无界面运行单个 DSH 任务（dst cli --help）\n` +
+      `  run / -p              无界面运行单个 DSH 任务（dsh-cli cli --help）\n` +
       `  cli <命令>             独立自动化 CLI 与管理命令\n` +
       `  dsh <参数...>          原样转交官方 DSH CLI\n` +
       `  update                 一次对齐 TUI、dsh 引擎与全局启动器\n` +
@@ -982,7 +982,7 @@ const runDoctorChecks = () => {
   const lines = []
   let hardFailure = false
   const report = (ok, label, detail) => lines.push(`${ok ? '✓' : '✗'} ${label}: ${detail}`)
-  lines.push(`dsh-tui doctor · ${PACKAGE} ${ownVersion ?? 'unknown'}`)
+  lines.push(`dsh-cli doctor · ${PACKAGE} ${ownVersion ?? 'unknown'}`)
   report(nodeSupported === true, 'node', nodeSupported === true
     ? `${process.version} · ${process.platform} ${process.arch}`
     : msg(nodeSupported === false ? 'nodeUnsupported' : 'nodeUnknown'))
@@ -1090,7 +1090,7 @@ const renderGuide = lines => {
   lines.push(L.reinstallTui)
   lines.push(`  dsh plugin --profile ${PROFILE} add ${PACKAGE}@${L.versionPlaceholder}`)
   lines.push(L.diagnostics)
-  lines.push(`  dsh-tui doctor`)
+  lines.push(`  dsh-cli doctor`)
   lines.push(L.globalUpgrade)
   lines.push(`  npm install -g --legacy-peer-deps ${PACKAGE}@${L.versionPlaceholder}`)
   lines.push(L.rescueProfile)
@@ -1755,7 +1755,7 @@ const checkProfileAlignment = async installedVersion => {
     } else {
       console.error(
         `[dsh-tui] note: launcher file ${issue.file} is out of sync with profile v${installedVersion}.\n` +
-          `  dsh-tui update\n` +
+    `  dsh-cli update\n` +
           `  (or: ${launchInstallCommand(pm, installedVersion)})`,
       )
     }

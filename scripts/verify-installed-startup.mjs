@@ -45,7 +45,7 @@ const executable = name => {
 const packageEntry = (shim, scope, name, ...rest) =>
   isWin ? join(dirname(shim), 'node_modules', scope, name, ...rest) : shim
 const dsh = executable('dsh')
-const launcherShim = executable('dsh-tui')
+const launcherShim = executable('dsh-cli')
 // Spawn the JS entry rather than the `.cmd` shim: node-pty would have to route
 // it through cmd.exe and re-quote the payload. The shim itself is covered by
 // scripts/verify-launcher.mjs; this probe is about the installed profile.

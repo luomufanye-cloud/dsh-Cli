@@ -16,3 +16,8 @@
 - **bundled presets 预注册**：DSH 内嵌入口在宿主组合期间一旦拿到 `agentPresets` 服务就并行预注册 bundled presets，`installPresets` 后续复用该次注册，不再让启动会话在 attach 阶段重复等待优先 preset（本地实测 attach 阶段缩短约 500ms）。
 - 同一 preset roster 上的重复/并发注册去重：每个 bundled preset 只注册一次，teardown effect 由首次注册方持有；失败后允许后续调用重试。
 - **内核按需探测**：启动页不再自动探测其它可选内核（Claude / Codex / ACP 的可执行文件扫描）；只保留当前内核显示，用户打开内核选择器或调用内核命令时再按需探测。已有登录方式或模型商时，启动不再等待这些外部 CLI 检索。
+
+## 2026-12-30 · 命令入口改名
+
+- 启动命令由 `dsh-tui` / `dst` 替换为单一命令 **`dsh-cli`**（`package.json` 的 `bin` 只保留 `dsh-cli`，指向同一 `bin/dsh-tui.js` 启动器；不再提供旧命令别名）。
+- 启动器帮助、`doctor` / `safe` / `update` / `migrate` 指引与相关 i18n 文案、README 同步改为 `dsh-cli`；npm 包名、profile 名与 `~/.dsh-tui` 数据目录保持不变以兼容既有安装与 profile。

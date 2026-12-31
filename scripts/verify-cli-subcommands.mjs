@@ -393,7 +393,7 @@ for (const alias of ['version', '--version', '-v']) {
     stalePatchZh.status === 0
       && stalePatchZh.stdout.includes('✗ launcher ↔ profile:')
       && stalePatchZh.stdout.includes('cordis.patch.yml')
-      && stalePatchZh.stdout.includes('dsh-tui update')
+      && stalePatchZh.stdout.includes('dsh-cli update')
       && stalePatchZh.stdout.includes(`npm install -g --legacy-peer-deps @deepseek-harness-tui/dsh-tui@${ownVersion}`),
     stalePatchZh.stdout,
   )
@@ -402,7 +402,7 @@ for (const alias of ['version', '--version', '-v']) {
     stalePatchEn.status === 0
       && stalePatchEn.stdout.includes('✗ launcher ↔ profile:')
       && stalePatchEn.stdout.includes('cordis.patch.yml')
-      && stalePatchEn.stdout.includes('dsh-tui update')
+      && stalePatchEn.stdout.includes('dsh-cli update')
       && stalePatchEn.stdout.includes(`npm install -g --legacy-peer-deps @deepseek-harness-tui/dsh-tui@${ownVersion}`)
       && !/[\u4e00-\u9fff]/.test(stalePatchEn.stdout),
     stalePatchEn.stdout,
@@ -512,7 +512,7 @@ for (const alias of ['version', '--version', '-v']) {
     `status=${withEntry.status}`,
   )
   // 入口存在但加载失败：是依赖/运行问题而不是产物缺失——给净化后的具体原因、
-  // 退出 1，且不再指向 `dsh-tui update`。
+  // 退出 1，且不再指向 `dsh-cli update`。
   writeFileSync(join(migrateLib, 'entry.js'), 'throw new Error("stub entry load failure")\n')
   const broken = run(['migrate'], { DSH_HOME: migrateHome })
   check(
@@ -520,7 +520,7 @@ for (const alias of ['version', '--version', '-v']) {
     broken.status === 1
       && broken.stderr.includes('无法运行')
       && broken.stderr.includes('stub entry load failure')
-      && !broken.stderr.includes('dsh-tui update'),
+      && !broken.stderr.includes('dsh-cli update'),
     `status=${broken.status}`,
   )
 }

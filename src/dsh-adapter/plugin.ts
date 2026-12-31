@@ -1286,7 +1286,7 @@ export async function apply(ctx: Context, runtimeConfig: RuntimeConfig<Config>, 
             `\n${t('update-engine-not-advanced', {
               now: engine ?? 'unknown',
               from: updatedDshFrom,
-              command: 'dsh-tui update',
+  command: 'dsh-cli update',
             })}\n`,
           )
         }
@@ -5015,7 +5015,7 @@ function runUpdate(
         logRestartEvent('update: finished', { updateCode, restartCode })
         if (updateCode !== 0) {
           writeHandoffNotice(
-            `\ndsh-tui update failed (exit ${updateCode}). Check/repair the installation before resuming.${preservedSessionTail(sessionId, hint)}`,
+          `\ndsh-cli update failed (exit ${updateCode}). Check/repair the installation before resuming.${preservedSessionTail(sessionId, hint)}`,
           )
         }
         process.exit(restartCode)
@@ -5024,7 +5024,7 @@ function runUpdate(
         logRestartEvent('update: rejected')
         const message = updateError instanceof Error ? updateError.message : String(updateError)
         writeHandoffNotice(
-          `\ndsh-tui update failed: ${message}. Check/repair the installation before resuming.${preservedSessionTail(sessionId, hint)}`,
+          `\ndsh-cli update failed: ${message}. Check/repair the installation before resuming.${preservedSessionTail(sessionId, hint)}`,
         )
         process.exit(1)
       },

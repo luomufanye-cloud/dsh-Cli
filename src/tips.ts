@@ -885,8 +885,8 @@ export const TIPS: readonly Tip[] = [
   {
     id: 'pit-safe-mode',
     group: 'pitfalls',
-    zh: 'dsh 异常退出会提示进入 dsh-tui safe：只读诊断 + 干净救援 profile',
-    en: 'When dsh exits badly, dsh-tui safe offers read-only diagnostics and a clean rescue profile',
+    zh: 'dsh 异常退出会提示进入 dsh-cli safe：只读诊断 + 干净救援 profile',
+    en: 'When dsh exits badly, dsh-cli safe offers read-only diagnostics and a clean rescue profile',
   },
   {
     id: 'pit-effort-fallback',

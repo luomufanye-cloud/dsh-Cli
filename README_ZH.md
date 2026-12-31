@@ -20,7 +20,7 @@
 
 > **关于本项目**
 >
-> **dsh-Cli** 是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)（作者 [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy)，MIT 许可）的社区修改版，为 DeepSeek Harness（DSH）提供交互式终端界面（TUI）与自动化 CLI，并支持 Claude、Codex 与 ACP 后端；命令行入口 `dsh-tui` / `dst` 保持与上游兼容。
+> **dsh-Cli** 是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI)（作者 [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy)，MIT 许可）的社区修改版，为 DeepSeek Harness（DSH）提供交互式终端界面（TUI）与自动化 CLI，并支持 Claude、Codex 与 ACP 后端；启动命令为 `dsh-cli`，替换上游的 `dsh-tui` / `dst`。
 > 原项目代码与文档的版权归原作者所有，本项目保留其原始许可声明；本项目与原作者无官方关联，也不代表原作者背书。
 > 第三方代码与素材的许可声明见 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) 及 `vendor/*/LICENSE`。
 > 相对上游的改动见 [CHANGES.md](CHANGES.md)。
@@ -33,11 +33,11 @@
 - **一套界面，多个内核**：可在 DSH、Claude、Codex 与 ACP Agent 间切换，共用同一套会话、模型、审批与投影界面。
 - **会话与工作区管理**：恢复、fork、回退、归档、工作区全文搜索，以及只读导入 Claude Code / Codex / OMP / zcode / Grok Build 历史。
 - **可扩展**：主题、斜杠命令、状态栏字段、侧栏面板与场景/工作区插件。
-- **自动化 CLI**：无界面 `dst -p "任务"` 执行、JSON 输出、`doctor`、`migrate` 与 `safe` 救援模式。
+- **自动化 CLI**：无界面 `dsh-cli -p "任务"` 执行、JSON 输出、`doctor`、`migrate` 与 `safe` 救援模式。
 
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
-本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位，以及启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测）。命令行入口 `dsh-tui` / `dst` 与 npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
+本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位、启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测），以及将命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`）。npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
 
 
 
@@ -48,7 +48,7 @@
 
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
-dsh-tui   # 或短别名 dst
+dsh-cli   # 本 fork 命令；上游 npm 包仍安装 dsh-tui
 ```
 
 从源码构建：见[贡献指南](docs/contributing.md)（`pnpm install --frozen-lockfile && pnpm build`）。
@@ -72,8 +72,8 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
 **支持哪些后端？**
 主后端为 DeepSeek Harness（DSH）；同时支持 Claude、Codex 与 ACP Agent（`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`）。
 
-**为什么命令还叫 `dsh-tui` / `dst`？**
-为了兼容既有 profile、文档与脚本；当前基线的命令名与 npm 包名都保持与上游兼容。
+**启动命令是什么？**
+`dsh-cli`，替换上游的 `dsh-tui` / `dst`。npm 包名与 profile 名保持与上游兼容，以保持整套 profile 操作可用。
 
 **怎么安装 dsh-Cli？**
 从本仓库 [Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) 下载构建产物，或[从源码构建](docs/contributing.md)。`npm install -g @deepseek-harness-tui/dsh-tui` 目前安装的是上游包（同为 `v0.22.2` 基线），因为本 fork 尚未发布到 npm。
@@ -131,10 +131,10 @@ agy 已打开会话中的 `/login` 可列出声明的登录方法，并通过主
 
 | 入口 | 作用 |
 | --- | --- |
-| `dsh-tui` / `dst` · `dst -p "任务"` | 启动 TUI · 无界面自动化 CLI（[自动化 CLI](docs/cli.md)） |
-| `dsh-tui 路径1 路径2 ...` | 以多个目录打开工作区（DSH 0.4+；同步该工作区的目录列表） |
-| `dsh-tui update` · `doctor` · `safe` | 一键对齐版本 · 环境体检 · 只读诊断与救援 profile |
-| `dsh-tui migrate [agent]` | 只读导入 Claude Code / Codex / OMP / zcode / Grok Build 对话 |
+| `dsh-cli` · `dsh-cli -p "任务"` | 启动 TUI · 无界面自动化 CLI（[自动化 CLI](docs/cli.md)） |
+| `dsh-cli 路径1 路径2 ...` | 以多个目录打开工作区（DSH 0.4+；同步该工作区的目录列表） |
+| `dsh-cli update` · `doctor` · `safe` | 一键对齐版本 · 环境体检 · 只读诊断与救援 profile |
+| `dsh-cli migrate [agent]` | 只读导入 Claude Code / Codex / OMP / zcode / Grok Build 对话 |
 | `/model` `/kernel` `/resume` `/team` `/settings` | 模型与推理强度 · 切内核 · 统一会话管理（DSH 0.4+ 工作区内全文搜索）· Agent Teams · 设置 |
 | `Ctrl+B` · `Ctrl+O` · `Ctrl+R` · `Esc×2` · `?` | 侧栏面板 · 展开详情 · 项目历史搜索 · 时间回溯 · 全部快捷键 |
 

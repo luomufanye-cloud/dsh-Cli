@@ -359,7 +359,7 @@ console.log('launcher: multi-directory argv, env handoff, explicit path errors')
   r = run(['--help'])
   check('help documents multi-folder usage and sync semantics',
     r.status === 0
-      && r.stdout.includes('Usage: dsh-tui|dst [command] [options] [path1 [path2 ...]] [prompt]')
+      && r.stdout.includes('Usage: dsh-cli [command] [options] [path1 [path2 ...]] [prompt]')
       && r.stdout.includes('Passing path2+ syncs the workspace\'s folders to exactly')
       && r.stdout.includes('A token is treated as a path')
       && r.stdout.includes('without whitespace')
@@ -370,7 +370,7 @@ console.log('launcher: multi-directory argv, env handoff, explicit path errors')
   r = run(['--help'], { DSH_TUI_LANG: 'zh' })
   check('Chinese help documents the same multi-folder rules',
     r.status === 0
-      && r.stdout.includes('用法：dsh-tui|dst [命令] [选项] [路径1 [路径2 ...]] [提示词]')
+      && r.stdout.includes('用法：dsh-cli [命令] [选项] [路径1 [路径2 ...]] [提示词]')
       && r.stdout.includes('传入路径2 及以上时，会把该工作区的目录同步为恰好')
       && r.stdout.includes('且不含空白')
       && r.stdout.includes('参数按显式')

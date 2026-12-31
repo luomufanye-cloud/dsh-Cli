@@ -20,7 +20,7 @@
 
 > **About this project**
 >
-> **dsh-Cli** is a community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) by [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy), licensed under MIT. It provides an interactive terminal UI (TUI) and automation CLI for DeepSeek Harness (dsh), with Claude, Codex and ACP backends; the command names `dsh-tui` / `dst` are kept compatible with upstream.
+> **dsh-Cli** is a community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) by [chimney (ccch1mneyyy)](https://github.com/ccch1mneyyy), licensed under MIT. It provides an interactive terminal UI (TUI) and automation CLI for DeepSeek Harness (dsh), with Claude, Codex and ACP backends; the launch command is `dsh-cli`, replacing upstream's `dsh-tui` / `dst`.
 > Copyright of the original code and docs remains with the original author; the original license notices are kept intact.
 > This project is not affiliated with, nor endorsed by, the original author.
 > Third-party code and asset licenses are listed in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) and `vendor/*/LICENSE`.
@@ -34,11 +34,11 @@
 - **One interface, multiple kernels**: switch between DSH, Claude, Codex and ACP agents, sharing the same session, model, approval and projection UI.
 - **Session and workspace management**: resume, fork, rewind, archive, workspace full-text search, and read-only migration of Claude Code / Codex / OMP / zcode / Grok Build histories.
 - **Extensible**: themes, slash commands, status-bar fields, side panels, and scenario/workspace plugins.
-- **Automation CLI**: headless `dst -p "task"` runs, JSON output, `doctor`, `migrate`, and `safe` rescue mode.
+- **Automation CLI**: headless `dsh-cli -p "task"` runs, JSON output, `doctor`, `migrate`, and `safe` rescue mode.
 
 ## dsh-Cli vs upstream dsh-TUI
 
-This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, and startup optimizations (pre-registering bundled presets while the DSH host composes, and probing optional kernels on demand instead of at launch). The `dsh-tui` / `dst` commands and the npm package name are kept compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
+This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, startup optimizations (pre-registering bundled presets while the DSH host composes, and probing optional kernels on demand instead of at launch), and the command entry renamed to `dsh-cli` (replacing upstream's `dsh-tui` / `dst`). The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
 
 
 
@@ -49,7 +49,7 @@ This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current change
 
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
-dsh-tui   # or short alias: dst
+dsh-cli   # this fork's command; the upstream npm package still installs dsh-tui
 ```
 
 Building from source: see [Contributing](docs/contributing.md) (`pnpm install --frozen-lockfile && pnpm build`).
@@ -73,8 +73,8 @@ Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/pr
 **Which backends does dsh-Cli support?**
 DeepSeek Harness (DSH) is the primary backend. Claude, Codex and ACP agents (`acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, `acp-pi`) are also supported through the shared interface.
 
-**Why are the commands still called `dsh-tui` / `dst`?**
-For compatibility with existing profiles, docs and scripts. The `dsh-tui` / `dst` command names and the npm package name stay compatible with upstream at this baseline.
+**What is the launch command?**
+`dsh-cli`, which replaces upstream's `dsh-tui` / `dst`. The npm package name and profile name stay compatible with upstream so whole-profile operations keep working.
 
 **How do I install dsh-Cli?**
 Download a build from this repository's [Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) or [build from source](docs/contributing.md). `npm install -g @deepseek-harness-tui/dsh-tui` currently installs the upstream package (same `v0.22.2` baseline), because this fork does not publish to npm yet.
@@ -132,10 +132,10 @@ For agy, an open session's `/login` offers advertised methods and saves Gemini k
 
 | Entry | Purpose |
 | --- | --- |
-| `dsh-tui` / `dst` · `dst -p "task"` | Launch TUI · headless automation CLI ([Automation CLI](docs/cli.en.md)) |
-| `dsh-tui path1 path2 ...` | Open a workspace with additional folders (DSH 0.4+; syncs the workspace folder list) |
-| `dsh-tui update` · `doctor` · `safe` | One-shot aligned upgrade · pre-flight checks · diagnostics & rescue |
-| `dsh-tui migrate [agent]` | Read-only import from Claude Code, Codex, OMP, zcode, or Grok Build |
+| `dsh-cli` · `dsh-cli -p "task"` | Launch TUI · headless automation CLI ([Automation CLI](docs/cli.en.md)) |
+| `dsh-cli path1 path2 ...` | Open a workspace with additional folders (DSH 0.4+; syncs the workspace folder list) |
+| `dsh-cli update` · `doctor` · `safe` | One-shot aligned upgrade · pre-flight checks · diagnostics & rescue |
+| `dsh-cli migrate [agent]` | Read-only import from Claude Code, Codex, OMP, zcode, or Grok Build |
 | `/model` `/kernel` `/resume` `/team` `/settings` | Model & effort · switch kernel · session manager (workspace full-text search on DSH 0.4+) · Agent Teams · settings |
 | `Ctrl+B` · `Ctrl+O` · `Ctrl+R` · `Esc×2` · `?` | Side panel · toggle details · project history search · rewind · all shortcuts |
 

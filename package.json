@@ -45,8 +45,7 @@
     "#tui-profile/tui-contributions": "./tui-profile/protocols/tui-contributions.js"
   },
   "bin": {
-    "dsh-tui": "./bin/dsh-tui.js",
-    "dst": "./bin/dsh-tui.js"
+    "dsh-cli": "./bin/dsh-tui.js"
   },
   "main": "lib/bundle/index.js",
   "types": "lib/types/index.d.ts",

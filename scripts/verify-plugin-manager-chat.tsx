@@ -1124,7 +1124,7 @@ for (const [fullscreen, columns, service] of [
       // The manual command names the spec that was actually attempted (the pinned
       // version), so running it reproduces the install that failed.
       rig.lines.some(line => line.includes(`dsh plugin --profile dsh-tui add ${PLUGIN}@${VERSION}`)) &&
-      rig.lines.some(line => line.includes('dsh-tui safe --rescue')), rig.lines.join(' | '))
+    rig.lines.some(line => line.includes('dsh-cli safe --rescue')), rig.lines.join(' | '))
     check(`${tag}: the tail never carries the credentials of the registry it quotes`,
       !rig.lines.some(line => line.includes('probe-secret')), rig.lines.join(' | '))
   }
