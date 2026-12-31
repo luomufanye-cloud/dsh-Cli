@@ -63,7 +63,16 @@ mkdirSync(join(ourPkg, 'bin'), { recursive: true })
 writeFileSync(join(ourPkg, 'package.json'), read(sourcePackage))
 writeFileSync(ourBin, read(sourceBin))
 
-const testPath = [officialDir, process.env.PATH ?? process.env.Path ?? ''].filter(Boolean).join(delimiter)
+const nodeDir = dirname(process.execPath)
+const systemRoot = process.env.SystemRoot ?? process.env.SYSTEMROOT ?? 'C:\\Windows'
+const testPath = isWin
+  ? [
+      officialDir,
+      nodeDir,
+      join(systemRoot, 'System32'),
+      join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0'),
+    ].join(delimiter)
+  : [officialDir, nodeDir, '/usr/bin', '/bin'].join(delimiter)
 const baseEnv = () => {
   const env = { ...process.env }
   for (const key of Object.keys(env)) {

@@ -26,3 +26,14 @@
 
 - 新增 `dsh-cli shim [install|uninstall|status]`：在当前 PATH 的 `dsh` 命令目录写入同名包装器，无参数 `dsh` 启动本终端界面，带参数的 `dsh <args>` 原样交给官方 dsh 入口；安装时把原命令文件备份到命令目录内并记录清单，`uninstall` 可完整还原（Windows 覆盖 `dsh.cmd` / `dsh.ps1` / `dsh`，POSIX 备份并还原符号链接）。升级官方 dsh 覆盖包装器后重新运行 `install` 即可修复并刷新备份。
 - 新增 `scripts/verify-dsh-shim.mjs` 回归（`pnpm verify:dsh-shim`），覆盖安装/状态/卸载、包装器参数转发、幂等重装与官方升级后的备份刷新。README / README_ZH 与启动器帮助同步补充该命令。
+
+## 2026-12-31 · 全屏启动开屏动画
+
+- 新增 `src/startupSplash.ts`：交互式 TTY 启动时在入口早期接管物理终端（进入备用屏、清屏、隐藏光标、关闭回显），隐藏启动终端内容，同时播放像素鲸鱼（尾摆、鳍动、喷水、眨眼）+ `DSH CLI` 渐变大字流光 + 副标题与加载指示的全屏开屏动画；动画与 DSH Host 组合同步进行，首个 TUI 帧前还原终端并交还给正常界面。
+- 跳过矩阵：非 TTY、`DSH_TUI_NO_SPLASH=1`、`TERM=dumb`、内核切换 handoff 与 `/restart` 替换；播放中任意键跳过，`Ctrl+C` 还原终端后以 130 退出；`NO_COLOR` / `FORCE_COLOR=0` 时无彩色。窄/矮终端自动降级为紧凑字标或单行标题，保持行列不溢出。
+- 在 `src/dsh-adapter/host-entry.ts` 与 `src/dsh-adapter/plugin.ts` 接入生命周期（`ensureStartupSplash` / `finishStartupSplash`），失败/委托/退出路径均会还原终端。
+- 新增 `scripts/verify-startup-splash.ts`（`pnpm verify:startup-splash`）；`scripts/verify-terminal-size-source.mjs` 登记开屏对物理终端尺寸的读取；配置文档（中英）补充 `DSH_TUI_NO_SPLASH`。
+- 启动加载优化：`src/dsh-adapter/host-dsh.ts` 将 `createRuntimeResolution` 的结果缓存到 `~/.dsh-tui/host-resolution-cache.json`，按安装清单、profile/lockfile、bundle 补丁与包目录存在性校验失效；本地热启动的 runtime resolution 阶段由约 0.44s 降到缓存命中校验，`entry-hijacked` 约缩短 0.5–0.8s（可用 `DSH_TUI_DISABLE_HOST_CACHE=1` 关闭缓存）。
+- 新增 `src/components/StartupBootScreen.tsx`：首帧后若 DSH 基础插件仍在组合（`channel.ready === false`），由 `Chat` 继续显示同一套鲸鱼/字标/流光开屏动画，直到会话就绪后再进入 Launchpad，不再中途露出主页的“正在启动 DSH…”占位页；只在本次进程实际显示过原生开屏时启用，不影响非 TTY/测试路径。
+- 新增 `scripts/verify-host-resolution-cache.ts`（缓存命中、目录缺失/补丁变更失效、禁用开关、旧宿主回退）；`verify-startup-splash.ts` 补充进程级 shown/finish 断言。
+- 开屏质感升级：帧率提升到约 30 fps，鲸鱼与字标按同色段合并写入 ANSI 降低闪屏；鲸鱼加入蓝青渐变、斜向扫光、呼吸光晕与爱心动画；原生开屏与 React 续播共用同一套 whale runs 渲染和共享计时，交接时动画位置连续不重置。

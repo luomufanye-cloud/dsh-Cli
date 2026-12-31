@@ -146,6 +146,8 @@ import { markHomeSeen } from '../homePrefs.js'
 import { clearOnboardingDraft } from '../onboardingDraft.js'
 import { markOnboardingDone } from '../onboardingPrefs.js'
 import { Launchpad, launchpadVisible, type LaunchpadAction } from './Launchpad.js'
+import { StartupBootScreen } from '../components/StartupBootScreen.js'
+import { startupSplashWasShown } from '../startupSplash.js'
 import { resolveLaunchpadActions } from '../components/launchpadActions.js'
 import { appendHistory } from '../history.js'
 import { isBootSafeCommand, isHiddenCommandName, isLocalCommandName, isUnavailableLocalCommand, parseCommandName } from '../commands.js'
@@ -7465,6 +7467,12 @@ export function Chat({
    * 参数行点开的选择器经 `pickerPanels` +
    * `inputPaused` 渲染在本屏之上，Esc 关掉它也回到这里。
    */
+  // The raw boot splash owns the terminal until the first Ink frame; while the
+  // DSH host is still composing its base plugins, keep the same splash on
+  // screen instead of exposing the launchpad's "starting DSH…" placeholder.
+  if (startupSplashWasShown() && channel.ready === false && channel.startupFailure === undefined) {
+    return withTitle(<StartupBootScreen />)
+  }
   if (launchpadShown) {
     // 参数行的「模式/权限」两段（第三版）：模式看 channel.mode.plan；权限看
     // permissionPresets() 的当前身份——只认 runtime 名册，legacy/unavailable 与

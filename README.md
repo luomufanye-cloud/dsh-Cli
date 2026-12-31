@@ -38,7 +38,7 @@
 
 ## dsh-Cli vs upstream dsh-TUI
 
-This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, startup optimizations (pre-registering bundled presets while the DSH host composes, and probing optional kernels on demand instead of at launch), the command entry renamed to `dsh-cli` (replacing upstream's `dsh-tui` / `dst`), and an optional `dsh-cli shim` that makes bare `dsh` open this terminal UI. The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
+This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, startup optimizations (pre-registering bundled presets while the DSH host composes, probing optional kernels on demand instead of at launch, and caching the DSH runtime resolution across launches), a full-screen terminal boot splash that continues until DSH is ready (pixel-whale animation, hides the startup terminal content, any key skips, `DSH_TUI_NO_SPLASH=1` disables), the command entry renamed to `dsh-cli` (replacing upstream's `dsh-tui` / `dst`), and an optional `dsh-cli shim` that makes bare `dsh` open this terminal UI. The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
 
 
 

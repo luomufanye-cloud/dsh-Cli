@@ -64,6 +64,16 @@ const ALLOWED = [
     text: 'stdout.rows',
     reason: "anchors the inline layer to the parent's visible tail: root height against physical rows, same as OverlayAbove",
   },
+  {
+    file: 'src/startupSplash.ts',
+    text: 'stdout.columns',
+    reason: 'the full-screen boot splash paints directly to the physical terminal before Ink mounts, so no container size exists yet',
+  },
+  {
+    file: 'src/startupSplash.ts',
+    text: 'stdout.rows',
+    reason: 'the full-screen boot splash paints directly to the physical terminal before Ink mounts, so no container size exists yet',
+  },
 ]
 
 /** The member name of `a.b`, `a?.b` or `a['b']`, else undefined. */

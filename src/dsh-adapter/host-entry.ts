@@ -17,6 +17,7 @@ import { HANDOFF_ACK_FD_ENV } from '../handoffAck.js'
 import { HOST_ENTRY_DELEGATED_ENV, HOST_NOTICE_ENV, type KernelBackendId } from '../kernelPrefs.js'
 import { logForDebugging } from '../utils/debug.js'
 import { setProcessName } from '../utils/processName.js'
+import { ensureStartupSplash, finishStartupSplash } from '../startupSplash.js'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Config as TuiConfig } from './index.js'
 import { ENTRY_ROW_DEFAULTS } from './lite-profile.js'
@@ -58,6 +59,7 @@ function noDshGuidance(): string {
 }
 
 async function delegateToDsh(): Promise<void> {
+  finishStartupSplash()
   const appArgs = process.argv.slice(2)
   const args = ['--profile', profile, ...(appArgs.length > 0 ? ['--', ...appArgs] : [])]
   // A kernel-switch replacement's ACK pipe (fd 3) goes to dsh, which adopts the screen.
@@ -106,6 +108,7 @@ async function delegateToDsh(): Promise<void> {
  * gap); the screen also gets it as a notice (HOST_NOTICE_ENV, read once).
  */
 function noteHostUnavailable(kernel: KernelBackendId, error: unknown): void {
+  finishStartupSplash()
   const reason = (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? ''
   const fallback = kernel === 'dsh' ? 'starting DSH through `dsh --profile`' : 'starting without its module resolution'
   const line = `dsh-tui: the installed dsh cannot host this launch (${reason}); ${fallback}`
@@ -134,6 +137,7 @@ async function disposeEntryRoot(ctx: Context): Promise<void> {
 }
 
 async function runInEntry(kernelBeforeHost: KernelBackendId): Promise<void> {
+  ensureStartupSplash()
   // Without a usable dsh, DSH delegates to `dsh --profile`; the other kernels
   // run on this package's own cordis. This pre-mount answer is only for the two
   // failure paths below. The root starts neutral: its final composition mode is
@@ -150,6 +154,7 @@ async function runInEntry(kernelBeforeHost: KernelBackendId): Promise<void> {
     markBoot('entry-hijacked')
   } catch (error) {
     markBoot('entry-host-unavailable')
+    finishStartupSplash()
     // No dsh at all: stop with the install guidance rather than delegate into
     // a spawn failure (on Windows `shell: true` hides the ENOENT).
     if (kernelBeforeHost === 'dsh' && error instanceof Error && error.message === NO_DSH_ON_PATH) {
@@ -191,6 +196,7 @@ async function runInEntry(kernelBeforeHost: KernelBackendId): Promise<void> {
   try {
     await root?.selectKernel(kernel === 'dsh')
   } catch (error) {
+    finishStartupSplash()
     if (kernel === 'dsh') {
       noteHostUnavailable(kernel, error)
       await delegateToDsh()
@@ -224,9 +230,11 @@ async function runInEntry(kernelBeforeHost: KernelBackendId): Promise<void> {
     // row above, after the assembly registered what an installed bundle declares).
     await apply(ctx, config, ctx, { deferBackendOpen: true, profile, entryKernel: kernel, exitSeam, ...(slot === undefined ? {} : { entrySlot: slot }) })
   } catch (error) {
+    finishStartupSplash()
     handleStartupError(ctx, error)
     return
   }
+  finishStartupSplash()
   // One owner of a fatal error: with the TUI's process guard up, DSH's
   // fail-loud would exit 1 before the exit funnel ran.
   if (root !== undefined && processGuardActive()) root.uninstallFailLoud()

@@ -39,6 +39,8 @@ const COMPOSE_INITIAL_WAVE_SIZE = 8
 const INITIAL_HMR_GUARD_TIMEOUT_MS = 5000
 /** On-disk cache schema version for `findHostDsh`. */
 const HOST_DSH_CACHE_VERSION = 1
+/** On-disk cache schema version for the prepared runtime resolution. */
+const HOST_RESOLUTION_CACHE_VERSION = 1
 
 type Warn = (line: string) => void
 
@@ -236,6 +238,148 @@ function writeCachedHostDsh(
   } catch {
     try { unlinkSync(tmpPath) } catch { /* ignore cleanup failure */ }
   }
+}
+
+function hostResolutionCachePath(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.DSH_TUI_DISABLE_HOST_CACHE === '1') return undefined
+  const home = env.HOME ?? env.USERPROFILE ?? (env === process.env ? homedir() : undefined)
+  if (home === undefined || home === '') return undefined
+  return join(home, '.dsh-tui', 'host-resolution-cache.json')
+}
+
+/**
+ * Cheap fingerprint of everything `createRuntimeResolution` reads: the dsh
+ * installation manifest and node_modules state, the active profile manifest /
+ * lockfile / patch, and every selected bundle's manifest and patch files. A
+ * stale entry is also rejected when one of its package directories vanished.
+ */
+function hostResolutionFingerprint(
+  host: HostDsh,
+  profile: AppBoot.Profile,
+  installAnchor: string,
+  home: string,
+): string {
+  const digestFile = (path: string): string => {
+    try {
+      return createHash('sha256').update(readFileSync(path)).digest('hex')
+    } catch (error) {
+      return (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT' ? 'missing' : 'unreadable'
+    }
+  }
+  const statSignature = (path: string): string => {
+    try {
+      const info = statSync(path)
+      return `${info.mtimeMs}:${info.size}`
+    } catch {
+      return 'missing'
+    }
+  }
+  const parts: string[] = [
+    'host-resolution-v1',
+    process.platform,
+    process.arch,
+    process.versions.node,
+    host.version,
+    host.packageDir,
+    installAnchor,
+    home,
+    profile.name,
+    profile.dir,
+    profile.patchPath,
+    statSignature(join(host.packageDir, 'node_modules')),
+    statSignature(join(profile.dir, 'node_modules')),
+    digestFile(join(host.packageDir, 'package.json')),
+    digestFile(join(profile.dir, 'package.json')),
+    digestFile(join(profile.dir, 'pnpm-lock.yaml')),
+    digestFile(join(profile.dir, 'node_modules', '.modules.yaml')),
+    digestFile(profile.patchPath),
+  ]
+  for (const skipped of profile.skippedBundles) parts.push(`skip:${skipped.packageName}`)
+  for (const layer of profile.layers) {
+    parts.push(layer.packageName, layer.packageDir, digestFile(join(layer.packageDir, 'package.json')))
+    for (const patchPath of layer.patchPaths) parts.push(patchPath, digestFile(patchPath))
+  }
+  return createHash('sha256').update(parts.join('\0')).digest('hex')
+}
+
+type HostRuntimeResolution = Awaited<ReturnType<HostDsh['appBoot']['createRuntimeResolution']>>
+type HostRuntimeResolutionCtor = new (
+  source: { readonly installAnchor: string; readonly home: string; readonly profileDir: string | undefined },
+  table: unknown,
+  warnings?: readonly string[],
+) => HostRuntimeResolution
+
+function hostResolutionCtor(host: HostDsh): HostRuntimeResolutionCtor | undefined {
+  const candidate = (host.appBoot as unknown as { readonly ProfileRuntimeResolution?: unknown }).ProfileRuntimeResolution
+  return typeof candidate === 'function' ? candidate as HostRuntimeResolutionCtor : undefined
+}
+
+/**
+ * Build the runtime resolution from the warm disk cache when the profile and
+ * installation fingerprints still match, otherwise compute and store it. The
+ * resolution BFS reads ~700 package manifests on every launch (~0.4–0.8s);
+ * cache hits only validate that the cached package directories still exist.
+ */
+export async function createCachedHostRuntimeResolution(
+  host: HostDsh,
+  profile: AppBoot.Profile,
+  installAnchor: string,
+  home: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<HostRuntimeResolution> {
+  const cachePath = hostResolutionCachePath(env)
+  const fingerprint = cachePath === undefined ? undefined : hostResolutionFingerprint(host, profile, installAnchor, home)
+  const ctor = hostResolutionCtor(host)
+  if (cachePath !== undefined && fingerprint !== undefined && ctor !== undefined) {
+    try {
+      const parsed = JSON.parse(readFileSync(cachePath, 'utf8')) as {
+        version?: unknown
+        fingerprint?: unknown
+        warnings?: unknown
+        table?: { entries?: unknown }
+      }
+      const entries = parsed.table?.entries
+      if (
+        parsed.version === HOST_RESOLUTION_CACHE_VERSION
+        && parsed.fingerprint === fingerprint
+        && Array.isArray(entries)
+        && (entries as { packageDir?: unknown }[]).every(entry =>
+          typeof entry.packageDir === 'string' && existsSync(join(entry.packageDir, 'package.json')))
+      ) {
+        const warnings = Array.isArray(parsed.warnings)
+          ? parsed.warnings.filter((line): line is string => typeof line === 'string')
+          : []
+        return new ctor({ installAnchor, home, profileDir: profile.dir }, parsed.table, warnings)
+      }
+    } catch {
+      // A corrupt or unreadable cache falls through to a fresh computation.
+    }
+  }
+  const resolution = await host.appBoot.createRuntimeResolution({ installAnchor, profile, home })
+  if (cachePath !== undefined && fingerprint !== undefined && ctor !== undefined) {
+    const table = {
+      profilesDir: resolution.profilesDir,
+      profileDir: resolution.profileDir,
+      localPackageNames: resolution.localPackageNames,
+      entries: resolution.entries,
+      bundlePlugins: resolution.bundlePlugins,
+      linkedRoots: resolution.linkedRoots,
+    }
+    const tmpPath = `${cachePath}.${process.pid}.${randomUUID()}.tmp`
+    try {
+      mkdirSync(dirname(cachePath), { recursive: true })
+      writeFileSync(tmpPath, JSON.stringify({
+        version: HOST_RESOLUTION_CACHE_VERSION,
+        fingerprint,
+        warnings: resolution.bundlePluginWarnings,
+        table,
+      }) + '\n', 'utf8')
+      renameSync(tmpPath, cachePath)
+    } catch {
+      try { unlinkSync(tmpPath) } catch { /* ignore cleanup failure */ }
+    }
+  }
+  return resolution
 }
 
 /**
@@ -873,7 +1017,8 @@ export async function prepareHostRoot(host: HostDsh, options: PrepareHostRootOpt
   const environment = appBoot.loadLayeredEnv(BIN_NAME)
   // 1–2. composeProfile (no `--patch` overlays from the launcher).
   const profile = profileBoot.prepareProfile(options.profile, true, undefined)
-  const resolution = await appBoot.createRuntimeResolution({ installAnchor: profileBoot.INSTALL_ANCHOR, profile })
+  const resolutionHome = host.homePaths.resolveDshHome()
+  const resolution = await createCachedHostRuntimeResolution(host, profile, profileBoot.INSTALL_ANCHOR, resolutionHome)
   // 0.2.3+ composeProfile reports bundle rows whose declared package the
   // resolution could not select; older hosts have no such report.
   const reportBundlePluginWarnings = (appBoot as { reportBundlePluginWarnings?: (binName: string, resolution: unknown) => void }).reportBundlePluginWarnings
