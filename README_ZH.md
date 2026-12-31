@@ -43,14 +43,19 @@
 
 ## 快速开始
 
-- **下载本仓库构建产物**：从 [dsh-Cli Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) 获取 Windows 安装程序（`dsh-tui-setup-win-x64.exe`）或独立包——由本仓库构建；基线产物暂时沿用上游 `dsh-tui-*` 文件名。
-- **安装上游 npm 包**（与当前 `v0.22.2` 代码基线一致；本 fork 尚未发布到 npm）——当前 DSH 需 Node `^24.22.3 || >=26.13.1`，pnpm ≥10：
+- **从源码安装本 fork**（`main` 最新代码：`dsh-cli`、启动优化与 `dsh-cli shim`）——当前 DSH 需 Node `^24.22.3 || >=26.13.1`，pnpm ≥10：
 
 ```sh
-npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
-dsh-cli   # 本 fork 命令；上游 npm 包仍安装 dsh-tui
+git clone https://github.com/luomufanye-cloud/dsh-Cli.git
+cd dsh-Cli
+npm install -g @deepseek-ai/dsh
+pnpm install --frozen-lockfile
+pnpm build
+npm install -g --legacy-peer-deps --ignore-scripts .
 dsh-cli shim install   # 可选：让裸 `dsh` 默认打开本终端界面
 ```
+
+上游 npm 包 `@deepseek-harness-tui/dsh-tui@0.22.2` 仍是基线版本，安装的是 `dsh-tui`，不包含本 fork 的改动。较早打包的发布产物可在 [dsh-Cli Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) 获取（沿用 `dsh-tui-*` 文件名）。
 
 运行 `dsh-cli shim install` 后，裸 `dsh` 会启动本终端界面，带参数的 `dsh <参数>` 仍交给官方 CLI（如果升级官方 dsh 覆盖了包装器，重新运行一次即可）。`dsh-cli shim status` 查看状态，`dsh-cli shim uninstall` 还原原始命令文件。
 
@@ -70,7 +75,7 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
 不是。它是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 的独立社区修改版，采用 MIT 许可；与原作者及 DeepSeek Harness 项目均无官方关联，也不代表其背书。
 
 **dsh-Cli 和 dsh-TUI 有什么区别？**
-本分支从上游 `v0.22.2` 基线起步，dsh-Cli 变更了项目与仓库身份、归属声明和元数据，并增加了 bundled presets 预注册与内核按需探测的启动优化；全部改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-Cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
+本分支从上游 `v0.22.2` 基线起步，dsh-Cli 变更了项目与仓库身份、归属声明和元数据，增加了 bundled presets 预注册与内核按需探测的启动优化，将命令入口改为 `dsh-cli`，并增加 `dsh-cli shim` 让裸 `dsh` 可以打开本终端界面；全部改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
 
 **支持哪些后端？**
 主后端为 DeepSeek Harness（DSH）；同时支持 Claude、Codex 与 ACP Agent（`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`）。

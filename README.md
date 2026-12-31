@@ -44,14 +44,19 @@ This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current change
 
 ## Quick Start
 
-- **Download this fork's builds**: grab the Windows installer (`dsh-tui-setup-win-x64.exe`) or a standalone bundle from [dsh-Cli Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) — built from this repository; baseline artifacts keep the upstream `dsh-tui-*` file names.
-- **Install the upstream npm package** (same `v0.22.2` code baseline; this fork is not yet published to npm) — Node `^24.22.3 || >=26.13.1` for current DSH, pnpm ≥10:
+- **Install this fork from source** (latest code on `main`: `dsh-cli`, startup optimizations, and `dsh-cli shim`) — Node `^24.22.3 || >=26.13.1` for current DSH, pnpm ≥10:
 
 ```sh
-npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
-dsh-cli   # this fork's command; the upstream npm package still installs dsh-tui
+git clone https://github.com/luomufanye-cloud/dsh-Cli.git
+cd dsh-Cli
+npm install -g @deepseek-ai/dsh
+pnpm install --frozen-lockfile
+pnpm build
+npm install -g --legacy-peer-deps --ignore-scripts .
 dsh-cli shim install   # optional: make bare `dsh` open this terminal UI
 ```
+
+The upstream npm package `@deepseek-harness-tui/dsh-tui@0.22.2` is still the baseline and installs `dsh-tui` without this fork's changes. Release builds from earlier packaging are available on [dsh-Cli Releases](https://github.com/luomufanye-cloud/dsh-Cli/releases) (`dsh-tui-*` names).
 
 To make bare `dsh` launch this terminal UI while keeping `dsh <args>` for the official CLI, run `dsh-cli shim install` (re-run it if upgrading official dsh overwrote the wrapper). `dsh-cli shim status` checks the wrapper, and `dsh-cli shim uninstall` restores the original command files.
 
@@ -71,7 +76,7 @@ Sign in via `/auth` or `/provider` (or set `DEEPSEEK_API_KEY`), and run `/update
 No. It is an independent community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI), distributed under MIT. It is not affiliated with or endorsed by the original author or the DeepSeek Harness project.
 
 **What is the difference between dsh-Cli and dsh-TUI?**
-Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/project identity, attribution and metadata, and adds startup optimizations (bundled preset pre-registration and on-demand kernel probing). All changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
+Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/project identity, attribution and metadata, adds startup optimizations (bundled preset pre-registration and on-demand kernel probing), renames the command to `dsh-cli`, and adds `dsh-cli shim` so bare `dsh` can open this terminal UI. All changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
 
 **Which backends does dsh-Cli support?**
 DeepSeek Harness (DSH) is the primary backend. Claude, Codex and ACP agents (`acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, `acp-pi`) are also supported through the shared interface.
