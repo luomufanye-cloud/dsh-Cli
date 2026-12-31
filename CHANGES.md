@@ -21,3 +21,8 @@
 
 - 启动命令由 `dsh-tui` / `dst` 替换为单一命令 **`dsh-cli`**（`package.json` 的 `bin` 只保留 `dsh-cli`，指向同一 `bin/dsh-tui.js` 启动器；不再提供旧命令别名）。
 - 启动器帮助、`doctor` / `safe` / `update` / `migrate` 指引与相关 i18n 文案、README 同步改为 `dsh-cli`；npm 包名、profile 名与 `~/.dsh-tui` 数据目录保持不变以兼容既有安装与 profile。
+
+## 2026-12-31 · 裸 `dsh` 默认入口
+
+- 新增 `dsh-cli shim [install|uninstall|status]`：在当前 PATH 的 `dsh` 命令目录写入同名包装器，无参数 `dsh` 启动本终端界面，带参数的 `dsh <args>` 原样交给官方 dsh 入口；安装时把原命令文件备份到命令目录内并记录清单，`uninstall` 可完整还原（Windows 覆盖 `dsh.cmd` / `dsh.ps1` / `dsh`，POSIX 备份并还原符号链接）。升级官方 dsh 覆盖包装器后重新运行 `install` 即可修复并刷新备份。
+- 新增 `scripts/verify-dsh-shim.mjs` 回归（`pnpm verify:dsh-shim`），覆盖安装/状态/卸载、包装器参数转发、幂等重装与官方升级后的备份刷新。README / README_ZH 与启动器帮助同步补充该命令。

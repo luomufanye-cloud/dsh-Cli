@@ -32,9 +32,9 @@
  * 零 lib/ 依赖；改 lang 判定时两边一起改。
  */
 import { spawn, spawnSync } from 'node:child_process'
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { accessSync, chmodSync, constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 进程名（issue #1831）：Linux 的 ps/top/桌面进程监视器显示的是主线程名
@@ -614,6 +614,113 @@ const MSG = {
     en: arg => `[dsh-tui] \`update\` does not accept \`${arg}\`. Run \`dsh-cli update --help\` for usage.`,
     zh: arg => `[dsh-tui] \`update\` 不接受参数 \`${arg}\`。运行 \`dsh-cli update --help\` 查看用法。`,
   },
+  shimHelpText: {
+    en:
+      `Usage: dsh-cli shim [install|uninstall|status]
+
+` +
+      `Make bare \`dsh\` open this terminal UI. Any arguments after \`dsh\` are passed
+to the official dsh CLI unchanged. install replaces the active \`dsh\` command
+files (backing up the originals); uninstall restores them. If upgrading the
+official dsh overwrote the wrapper, run install again.
+
+` +
+      `Actions:
+` +
+      `  install      Install or refresh the \`dsh\` wrapper
+` +
+      `  uninstall    Restore the original \`dsh\` command files
+` +
+      `  status       Show whether the wrapper is active
+
+` +
+      `Options:
+` +
+      `  -h, --help   Show this help`,
+    zh:
+      `用法：dsh-cli shim [install|uninstall|status]
+
+` +
+      `让裸 \`dsh\` 默认启动本终端界面；\`dsh\` 后带参数时仍原样交给官方 dsh。
+install 会备份原命令文件并写入包装器；uninstall 负责还原。升级官方 dsh 后
+若入口被覆盖，重新运行 install 即可。
+
+` +
+      `动作：
+` +
+      `  install      安装/刷新 \`dsh\` 包装器
+` +
+      `  uninstall    还原原始 \`dsh\` 命令文件
+` +
+      `  status       查看包装器是否生效
+
+` +
+      `选项：
+` +
+      `  -h, --help   显示本帮助`,
+  },
+  shimUnknownArg: {
+    en: arg => `[dsh-tui] \`shim\` does not accept \`${arg}\`. Run \`dsh-cli shim --help\` for usage.`,
+    zh: arg => `[dsh-tui] \`shim\` 不接受参数 \`${arg}\`。运行 \`dsh-cli shim --help\` 查看用法。`,
+  },
+  shimNoDsh: {
+    en: '[dsh-tui] Cannot install the `dsh` default wrapper: official dsh was not found on PATH. Install it first:\n  npm install -g @deepseek-ai/dsh',
+    zh: '[dsh-tui] 无法安装 `dsh` 默认包装器：PATH 上没有找到官方 dsh。请先安装：\n  npm install -g @deepseek-ai/dsh',
+  },
+  shimOfficialMissing: {
+    en: '[dsh-tui] Cannot locate the official dsh CLI entry; the `dsh` wrapper was not changed.',
+    zh: '[dsh-tui] 找不到官方 dsh CLI 入口；未修改 `dsh` 包装器。',
+  },
+  shimOurMissing: {
+    en: entry => `[dsh-tui] Cannot locate this launcher entry (${entry}); the \`dsh\` wrapper was not written.`,
+    zh: entry => `[dsh-tui] 找不到当前启动器入口（${entry}）；未写入 \`dsh\` 包装器。`,
+  },
+  shimWriteFailed: {
+    en: (dir, reason) => `[dsh-tui] Failed to write the \`dsh\` wrapper in ${dir}: ${reason}`,
+    zh: (dir, reason) => `[dsh-tui] 在 ${dir} 写入 \`dsh\` 包装器失败：${reason}`,
+  },
+  shimInstalled: {
+    en: info =>
+      `[dsh-tui] Installed \`dsh\` default wrapper in ${info.dir}\n` +
+      `  dsh          -> this terminal UI (${info.ours})\n` +
+      `  dsh <args>   -> official dsh (${info.official})` +
+      (info.backedUp ? '\n  Original command files are backed up in the same directory.' : '') +
+      '\n  Revert with: dsh-cli shim uninstall',
+    zh: info =>
+      `[dsh-tui] 已在 ${info.dir} 安装 \`dsh\` 默认包装器\n` +
+      `  dsh          -> 本终端界面（${info.ours}）\n` +
+      `  dsh <参数>   -> 官方 dsh（${info.official}）` +
+      (info.backedUp ? '\n  原命令文件已备份在同一目录。' : '') +
+      '\n  还原：dsh-cli shim uninstall',
+  },
+  shimUninstalled: {
+    en: info =>
+      `[dsh-tui] Removed the \`dsh\` default wrapper from ${info.dir}` +
+      (info.restored > 0 ? ` (restored ${info.restored} original command file(s))` : ''),
+    zh: info =>
+      `[dsh-tui] 已从 ${info.dir} 移除 \`dsh\` 默认包装器` +
+      (info.restored > 0 ? `（已还原 ${info.restored} 个原命令文件）` : ''),
+  },
+  shimNotInstalled: {
+    en: '[dsh-tui] The `dsh` default wrapper is not installed.',
+    zh: '[dsh-tui] 尚未安装 `dsh` 默认包装器。',
+  },
+  shimStatus: {
+    en: info =>
+      `[dsh-tui] \`dsh\` default wrapper: installed in ${info.dir}\n` +
+      `  wrapper files: ${info.files}\n` +
+      `  dsh          -> ${info.ourEntry}${info.ourOk ? '' : ' (missing)'}\n` +
+      `  dsh <args>   -> ${info.officialEntry}${info.officialOk ? '' : ' (missing)'}`,
+    zh: info =>
+      `[dsh-tui] \`dsh\` 默认包装器：已安装在 ${info.dir}\n` +
+      `  包装器文件：${info.files}\n` +
+      `  dsh          -> ${info.ourEntry}${info.ourOk ? '' : '（缺失）'}\n` +
+      `  dsh <参数>   -> ${info.officialEntry}${info.officialOk ? '' : '（缺失）'}`,
+  },
+  shimUnknown: {
+    en: 'unknown',
+    zh: '未知',
+  },
   workspaceDirInvalid: {
     en: value => `[dsh-tui] workspace folder does not exist or is not a directory: ${value}\n` +
       `The first folder is the main directory; following folders are additional directories of the same workspace.`,
@@ -627,6 +734,8 @@ const MSG = {
       `  run / -p              Run one non-interactive DSH task (dsh-cli cli --help)\n` +
       `  cli <command>          Independent automation CLI and management commands\n` +
       `  dsh <argv...>          Forward native DSH arguments unchanged\n` +
+      `  shim [install|uninstall|status]
+                         Make bare \`dsh\` open this TUI; other dsh args pass through\n` +
       `  update                 Align the TUI, dsh engine and global launcher as one set\n` +
       `  migrate [agent]        Import conversations from claude-code/codex/omp/zcode/grok-build (--dry-run to preview)\n` +
       `  doctor                 Pre-flight environment checks (dsh/pnpm/profile/key)\n` +
@@ -660,6 +769,8 @@ const MSG = {
       `  run / -p              无界面运行单个 DSH 任务（dsh-cli cli --help）\n` +
       `  cli <命令>             独立自动化 CLI 与管理命令\n` +
       `  dsh <参数...>          原样转交官方 DSH CLI\n` +
+      `  shim [install|uninstall|status]
+                         让裸 \`dsh\` 启动本界面；带参数的 dsh 仍交给官方\n` +
       `  update                 一次对齐 TUI、dsh 引擎与全局启动器\n` +
       `  migrate [agent]        迁移 claude-code/codex/omp/zcode/grok-build 的对话（--dry-run 预览）\n` +
       `  doctor                 启动前环境诊断（dsh/pnpm/profile/密钥）\n` +
@@ -699,6 +810,389 @@ const sameDir = (a, b) => {
   } catch {
     return resolve(a) === resolve(b)
   }
+}
+
+// ─── 子命令：shim（让裸 `dsh` 默认启动本终端界面）───────────────────────────
+// 官方 dsh 没有“默认 profile”配置：裸 `dsh` 只会报 --profile 必填。这里在 PATH
+// 找到当前生效的 dsh 命令目录，写入同名包装器：无参数时启动本启动器，带参数时
+// 原样交给官方 dsh 入口。原命令文件备份在命令目录内，uninstall 可完整还原；
+// 升级官方 dsh 若覆盖了包装器，重新 install 即可。全部逻辑仅用 Node 内置模块，
+// 保持启动器零 lib 依赖的迁移契约。
+const SHIM_MARKER = 'dsh-cli-default-shim'
+const SHIM_MANIFEST = '.dsh-cli-shim.json'
+const SHIM_BACKUP_DIR = '.dsh-cli-shim-backup'
+const SHIM_FILES = isWin ? ['dsh.cmd', 'dsh.ps1', 'dsh'] : ['dsh']
+
+const shimPathExists = file => {
+  try {
+    return !lstatSync(file).isDirectory()
+  } catch {
+    return false
+  }
+}
+const readShimText = file => {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch {
+    return ''
+  }
+}
+const pathKey = file => (isWin ? resolve(file).toLowerCase() : resolve(file))
+const samePath = (a, b) => pathKey(a) === pathKey(b)
+
+const shimPathDirs = () => {
+  const raw = process.env.PATH ?? process.env.Path ?? ''
+  const seen = new Set()
+  const dirs = []
+  for (const part of raw.split(delimiter)) {
+    const trimmed = part.trim().replace(/^"(.*)"$/u, '$1')
+    if (trimmed === '') continue
+    const dir = resolve(trimmed)
+    const key = pathKey(dir)
+    if (seen.has(key)) continue
+    seen.add(key)
+    dirs.push(dir)
+  }
+  return dirs
+}
+
+const findShimEntries = () => {
+  const entries = []
+  for (const dir of shimPathDirs()) {
+    const files = SHIM_FILES.filter(name => shimPathExists(join(dir, name)))
+    if (files.length === 0) continue
+    entries.push({
+      dir,
+      files,
+      ours: files.some(name => readShimText(join(dir, name)).includes(SHIM_MARKER)),
+    })
+  }
+  return entries
+}
+
+const officialEntryFromShimText = (text, dir) => {
+  const relativeMatch = /node_modules[\\/]@deepseek-ai[\\/]dsh[\\/]lib[\\/]bin\.js/iu.exec(text)
+  if (relativeMatch !== null) {
+    const candidate = join(dir, relativeMatch[0].replace(/[\\/]+/gu, sep))
+    if (existsSync(candidate)) return candidate
+  }
+  const absoluteMatch = /[A-Za-z]:[\\/][^"'\r\n]*?@deepseek-ai[\\/]dsh[\\/]lib[\\/]bin\.js/iu.exec(text)
+  if (absoluteMatch !== null && existsSync(absoluteMatch[0])) return absoluteMatch[0]
+  return undefined
+}
+
+const resolveOfficialDshEntry = (officialDir, storedEntry) => {
+  const candidates = []
+  if (typeof storedEntry === 'string' && storedEntry !== '') candidates.push(storedEntry)
+  const addDirCandidates = dir => {
+    if (typeof dir !== 'string' || dir === '') return
+    candidates.push(join(dir, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+    candidates.push(join(dir, '..', 'lib', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+    candidates.push(join(dir, '..', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+    for (const name of SHIM_FILES) {
+      const file = join(dir, name)
+      if (!shimPathExists(file)) continue
+      try {
+        const st = lstatSync(file)
+        if (st.isSymbolicLink()) {
+          candidates.push(resolve(dir, readlinkSync(file)))
+        } else {
+          const text = readShimText(file)
+          if (!text.includes(SHIM_MARKER)) {
+            const fromText = officialEntryFromShimText(text, dir)
+            if (fromText !== undefined) candidates.push(fromText)
+          }
+        }
+      } catch {
+        // Unreadable shim candidates are skipped; another PATH entry may resolve.
+      }
+    }
+  }
+  addDirCandidates(officialDir)
+  // Global prefix layout sibling: <prefix>/node_modules/@deepseek-ai/dsh/lib/bin.js.
+  candidates.push(join(ownDir, '..', '..', '..', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+  if (isWin && process.env.APPDATA) {
+    candidates.push(join(process.env.APPDATA, 'npm', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+  } else if (!isWin) {
+    candidates.push('/usr/local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js')
+    candidates.push('/usr/lib/node_modules/@deepseek-ai/dsh/lib/bin.js')
+    candidates.push('/opt/homebrew/lib/node_modules/@deepseek-ai/dsh/lib/bin.js')
+    candidates.push(join(homedir(), '.npm-global', 'lib', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+    candidates.push(join(homedir(), '.local', 'lib', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js'))
+  }
+  for (const candidate of candidates) {
+    try {
+      if (statSync(candidate).isFile()) return realpathSync(candidate)
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return undefined
+}
+
+const resolveOwnLauncherEntry = () => {
+  const self = process.argv[1]
+  if (typeof self === 'string' && self !== '') {
+    const candidate = resolve(self)
+    if (existsSync(candidate)) return candidate
+  }
+  return fileURLToPath(import.meta.url)
+}
+
+const quoteShellDouble = value => value.replace(/[\\"$`]/gu, '\\$&')
+const shimCmdText = (ourEntry, officialEntry) =>
+  [
+    '@ECHO off',
+    `REM ${SHIM_MARKER}`,
+    'SETLOCAL',
+    'SET "dp0=%~dp0"',
+    'SET "_prog=node"',
+    'IF EXIST "%dp0%\\node.exe" SET "_prog=%dp0%\\node.exe"',
+    'IF "%~1"=="" GOTO dsh_cli_tui',
+    `"%_prog%" "${officialEntry}" %*`,
+    'EXIT /b %ERRORLEVEL%',
+    ':dsh_cli_tui',
+    `"%_prog%" "${ourEntry}"`,
+    'EXIT /b %ERRORLEVEL%',
+    '',
+  ].join('\r\n')
+const shimPs1Text = (ourEntry, officialEntry) =>
+  [
+    '#!/usr/bin/env pwsh',
+    `# ${SHIM_MARKER}`,
+    '$basedir=Split-Path $MyInvocation.MyCommand.Definition -Parent',
+    '',
+    '$exe=""',
+    'if ($PSVersionTable.PSVersion -lt "6.0" -or $IsWindows) {',
+    '  $exe=".exe"',
+    '}',
+    '$ret=0',
+    'if ($args.Count -eq 0) {',
+    '  if (Test-Path "$basedir/node$exe") {',
+    `    & "$basedir/node$exe" "${ourEntry}"`,
+    '  } else {',
+    `    & "node$exe" "${ourEntry}"`,
+    '  }',
+    '  $ret=$LASTEXITCODE',
+    '} else {',
+    '  if (Test-Path "$basedir/node$exe") {',
+    '    if ($MyInvocation.ExpectingInput) {',
+    `      $input | & "$basedir/node$exe" "${officialEntry}" @args`,
+    '    } else {',
+    `      & "$basedir/node$exe" "${officialEntry}" @args`,
+    '    }',
+    '  } else {',
+    '    if ($MyInvocation.ExpectingInput) {',
+    `      $input | & "node$exe" "${officialEntry}" @args`,
+    '    } else {',
+    `      & "node$exe" "${officialEntry}" @args`,
+    '    }',
+    '  }',
+    '  $ret=$LASTEXITCODE',
+    '}',
+    'exit $ret',
+    '',
+  ].join('\n')
+const shimShText = (ourEntry, officialEntry) =>
+  [
+    '#!/bin/sh',
+    `# ${SHIM_MARKER}`,
+    'if [ "$#" -eq 0 ]; then',
+    `  exec node "${quoteShellDouble(ourEntry.replace(/\\/gu, '/'))}"`,
+    'else',
+    `  exec node "${quoteShellDouble(officialEntry.replace(/\\/gu, '/'))}" "$@"`,
+    'fi',
+    '',
+  ].join('\n')
+
+const shimTexts = (ourEntry, officialEntry) => ({
+  'dsh.cmd': shimCmdText(ourEntry, officialEntry),
+  'dsh.ps1': shimPs1Text(ourEntry, officialEntry),
+  dsh: shimShText(ourEntry, officialEntry),
+})
+
+const backupShimFiles = (targetDir, backups) => {
+  const backupDir = join(targetDir, SHIM_BACKUP_DIR)
+  for (const name of SHIM_FILES) {
+    const file = join(targetDir, name)
+    if (!shimPathExists(file)) continue
+    const text = readShimText(file)
+    if (text.includes(SHIM_MARKER)) continue
+    const st = lstatSync(file)
+    const record = backups[name]
+    if (st.isSymbolicLink()) {
+      const target = readlinkSync(file)
+      if (record?.kind !== 'link' || record.target !== target) {
+        backups[name] = { kind: 'link', target }
+      }
+      continue
+    }
+    const backupFile = join(backupDir, name)
+    const mode = st.mode & 0o777
+    const unchanged = record?.kind === 'file' && record.mode === mode && existsSync(backupFile)
+      && readFileSync(backupFile).equals(readFileSync(file))
+    if (!unchanged) {
+      mkdirSync(backupDir, { recursive: true })
+      copyFileSync(file, backupFile)
+      backups[name] = { kind: 'file', mode }
+    }
+  }
+}
+
+const writeShimWrappers = (targetDir, ourEntry, officialEntry) => {
+  const texts = shimTexts(ourEntry, officialEntry)
+  for (const name of SHIM_FILES) {
+    const file = join(targetDir, name)
+    // Remove first: on POSIX `dsh` is a symlink into the official package, and
+    // writeFileSync would follow it and overwrite the real dsh entry instead
+    // of replacing the command itself.
+    if (shimPathExists(file)) rmSync(file, { force: true })
+    writeFileSync(file, texts[name])
+    if (name === 'dsh' && !isWin) {
+      try {
+        chmodSync(file, 0o755)
+      } catch {
+        // Executable bit is best effort; the file still works via `sh`.
+      }
+    }
+  }
+}
+
+const runShimInstall = () => {
+  const entries = findShimEntries()
+  const ours = entries.find(entry => entry.ours)
+  if (ours === undefined && entries.length === 0) {
+    console.error(msg('shimNoDsh'))
+    return 1
+  }
+  const targetDir = ours?.dir ?? entries[0].dir
+  const manifestPath = join(targetDir, SHIM_MANIFEST)
+  const existing = readJson(manifestPath) ?? {}
+  // When the wrapper already lives in an earlier PATH directory, the official
+  // dsh shims sit in a later PATH entry; otherwise the target directory itself
+  // is the official location being replaced.
+  const officialDir = ours !== undefined
+    ? entries.find(entry => !entry.ours && !samePath(entry.dir, targetDir))?.dir
+    : targetDir
+  const officialEntry = resolveOfficialDshEntry(officialDir, existing.officialEntry)
+  if (officialEntry === undefined) {
+    console.error(msg('shimOfficialMissing'))
+    return 1
+  }
+  const ourEntry = resolveOwnLauncherEntry()
+  if (!existsSync(ourEntry)) {
+    console.error(msg('shimOurMissing')(ourEntry))
+    return 1
+  }
+  const backups = existing.backups && typeof existing.backups === 'object' ? { ...existing.backups } : {}
+  try {
+    backupShimFiles(targetDir, backups)
+    writeShimWrappers(targetDir, ourEntry, officialEntry)
+    const manifest = {
+      version: 1,
+      marker: SHIM_MARKER,
+      installedAt: new Date().toISOString(),
+      targetDir,
+      ourEntry,
+      officialEntry,
+      backups,
+    }
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
+  } catch (error) {
+    console.error(msg('shimWriteFailed')(targetDir, error instanceof Error ? error.message : String(error)))
+    return 1
+  }
+  console.log(msg('shimInstalled')({
+    dir: targetDir,
+    ours: ourEntry,
+    official: officialEntry,
+    backedUp: Object.keys(backups).length > 0,
+  }))
+  return 0
+}
+
+const runShimUninstall = () => {
+  const ours = findShimEntries().find(entry => entry.ours)
+  if (ours === undefined) {
+    console.log(msg('shimNotInstalled'))
+    return 0
+  }
+  const targetDir = ours.dir
+  const manifest = readJson(join(targetDir, SHIM_MANIFEST)) ?? {}
+  const backups = manifest.backups && typeof manifest.backups === 'object' ? manifest.backups : {}
+  const backupDir = join(targetDir, SHIM_BACKUP_DIR)
+  let restored = 0
+  try {
+    for (const name of SHIM_FILES) {
+      const file = join(targetDir, name)
+      if (!shimPathExists(file) || !readShimText(file).includes(SHIM_MARKER)) continue
+      const record = backups[name]
+      if (record?.kind === 'link') {
+        rmSync(file, { force: true })
+        symlinkSync(record.target, file)
+        restored += 1
+      } else if (record?.kind === 'file' && existsSync(join(backupDir, name))) {
+        rmSync(file, { force: true })
+        copyFileSync(join(backupDir, name), file)
+        if (!isWin && typeof record.mode === 'number') {
+          try {
+            chmodSync(file, record.mode)
+          } catch {
+            // Mode restoration is best effort.
+          }
+        }
+        restored += 1
+      } else {
+        rmSync(file, { force: true })
+      }
+    }
+    rmSync(join(targetDir, SHIM_MANIFEST), { force: true })
+    rmSync(backupDir, { recursive: true, force: true })
+  } catch (error) {
+    console.error(msg('shimWriteFailed')(targetDir, error instanceof Error ? error.message : String(error)))
+    return 1
+  }
+  console.log(msg('shimUninstalled')({ dir: targetDir, restored }))
+  return 0
+}
+
+const runShimStatus = () => {
+  const ours = findShimEntries().find(entry => entry.ours)
+  if (ours === undefined) {
+    console.log(msg('shimNotInstalled'))
+    return 0
+  }
+  const manifest = readJson(join(ours.dir, SHIM_MANIFEST)) ?? {}
+  const ourEntry = typeof manifest.ourEntry === 'string' ? manifest.ourEntry : undefined
+  const officialEntry = typeof manifest.officialEntry === 'string' ? manifest.officialEntry : undefined
+  console.log(msg('shimStatus')({
+    dir: ours.dir,
+    files: ours.files.join(', '),
+    ourEntry: ourEntry ?? msg('shimUnknown'),
+    ourOk: ourEntry !== undefined && existsSync(ourEntry),
+    officialEntry: officialEntry ?? msg('shimUnknown'),
+    officialOk: officialEntry !== undefined && existsSync(officialEntry),
+  }))
+  return 0
+}
+
+const runShimCommand = args => {
+  if (args.length === 0 || args.some(arg => arg === 'help' || arg === '--help' || arg === '-h')) {
+    console.log(msg('shimHelpText'))
+    return 0
+  }
+  const action = args[0]
+  if (!['install', 'uninstall', 'status'].includes(action)) {
+    console.error(msg('shimUnknownArg')(action))
+    return 2
+  }
+  if (args.length > 1) {
+    console.error(msg('shimUnknownArg')(args[1]))
+    return 2
+  }
+  if (action === 'install') return runShimInstall()
+  if (action === 'uninstall') return runShimUninstall()
+  return runShimStatus()
 }
 
 // Workspace positional arguments: the first target may be a directory, absolute
@@ -797,6 +1291,9 @@ if (subcommand === 'update') {
 if (subcommand !== 'doctor' && nodeSupported === false) {
   console.error(msg('nodeUnsupported'))
   process.exit(1)
+}
+if (subcommand === 'shim') {
+  process.exit(runShimCommand(process.argv.slice(3)))
 }
 // CLI is a separate, uncompiled application. Never bootstrap/render the TUI for
 // automation. A migrated single-file launcher prefers the updated profile copy.

@@ -38,7 +38,7 @@
 
 ## dsh-Cli vs upstream dsh-TUI
 
-This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, startup optimizations (pre-registering bundled presets while the DSH host composes, and probing optional kernels on demand instead of at launch), and the command entry renamed to `dsh-cli` (replacing upstream's `dsh-tui` / `dst`). The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
+This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, startup optimizations (pre-registering bundled presets while the DSH host composes, and probing optional kernels on demand instead of at launch), the command entry renamed to `dsh-cli` (replacing upstream's `dsh-tui` / `dst`), and an optional `dsh-cli shim` that makes bare `dsh` open this terminal UI. The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
 
 
 
@@ -50,7 +50,10 @@ This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current change
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
 dsh-cli   # this fork's command; the upstream npm package still installs dsh-tui
+dsh-cli shim install   # optional: make bare `dsh` open this terminal UI
 ```
+
+To make bare `dsh` launch this terminal UI while keeping `dsh <args>` for the official CLI, run `dsh-cli shim install` (re-run it if upgrading official dsh overwrote the wrapper). `dsh-cli shim status` checks the wrapper, and `dsh-cli shim uninstall` restores the original command files.
 
 Building from source: see [Contributing](docs/contributing.md) (`pnpm install --frozen-lockfile && pnpm build`).
 
@@ -133,6 +136,7 @@ For agy, an open session's `/login` offers advertised methods and saves Gemini k
 | Entry | Purpose |
 | --- | --- |
 | `dsh-cli` · `dsh-cli -p "task"` | Launch TUI · headless automation CLI ([Automation CLI](docs/cli.en.md)) |
+| `dsh-cli shim install` · `uninstall` · `status` | Make bare `dsh` open this TUI; `dsh <args>` still passes to the official CLI (reversible) |
 | `dsh-cli path1 path2 ...` | Open a workspace with additional folders (DSH 0.4+; syncs the workspace folder list) |
 | `dsh-cli update` · `doctor` · `safe` | One-shot aligned upgrade · pre-flight checks · diagnostics & rescue |
 | `dsh-cli migrate [agent]` | Read-only import from Claude Code, Codex, OMP, zcode, or Grok Build |

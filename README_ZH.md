@@ -37,7 +37,7 @@
 
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
-本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位、启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测），以及将命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`）。npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
+本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位、启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测）、将命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`），以及可选的 `dsh-cli shim`（让裸 `dsh` 默认打开本终端界面）。npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
 
 
 
@@ -49,7 +49,10 @@
 ```sh
 npm install -g @deepseek-ai/dsh @deepseek-harness-tui/dsh-tui
 dsh-cli   # 本 fork 命令；上游 npm 包仍安装 dsh-tui
+dsh-cli shim install   # 可选：让裸 `dsh` 默认打开本终端界面
 ```
+
+运行 `dsh-cli shim install` 后，裸 `dsh` 会启动本终端界面，带参数的 `dsh <参数>` 仍交给官方 CLI（如果升级官方 dsh 覆盖了包装器，重新运行一次即可）。`dsh-cli shim status` 查看状态，`dsh-cli shim uninstall` 还原原始命令文件。
 
 从源码构建：见[贡献指南](docs/contributing.md)（`pnpm install --frozen-lockfile && pnpm build`）。
 
@@ -132,6 +135,7 @@ agy 已打开会话中的 `/login` 可列出声明的登录方法，并通过主
 | 入口 | 作用 |
 | --- | --- |
 | `dsh-cli` · `dsh-cli -p "任务"` | 启动 TUI · 无界面自动化 CLI（[自动化 CLI](docs/cli.md)） |
+| `dsh-cli shim install` · `uninstall` · `status` | 让裸 `dsh` 启动本界面；带参数的 `dsh` 仍交给官方 CLI（可还原） |
 | `dsh-cli 路径1 路径2 ...` | 以多个目录打开工作区（DSH 0.4+；同步该工作区的目录列表） |
 | `dsh-cli update` · `doctor` · `safe` | 一键对齐版本 · 环境体检 · 只读诊断与救援 profile |
 | `dsh-cli migrate [agent]` | 只读导入 Claude Code / Codex / OMP / zcode / Grok Build 对话 |
