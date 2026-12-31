@@ -180,7 +180,7 @@ process.exit(Number(args[0] === '--version' ? process.env.PROBE_VERSION_EXIT ?? 
 
   r = run('entry-failure', { PROBE_ENTRY_EXIT: '23', PROBE_ENTRY_MESSAGE: 'fixture entry failed' })
   check('entry failure: exactly one actual diagnostic probe', r.probeSpawns.length === 1 && r.versions.length === 1 && r.profiles.length === 0)
-  check('entry failure: original status and safe guidance preserved', r.status === 23 && r.entries.length === 1 && r.stderr.includes('fixture entry failed') && r.stderr.includes('dsh-tui safe'))
+  check('entry failure: original status and safe guidance preserved', r.status === 23 && r.entries.length === 1 && r.stderr.includes('fixture entry failed') && r.stderr.includes('dsh-cli safe'))
 
   r = run('entry-missing-cli', { PROBE_ENTRY_EXIT: '23', PROBE_ENTRY_MESSAGE: 'fixture entry failed' }, true)
   check('failed entry without CLI: exactly one failed probe attempt', r.probeSpawns.length === 1 && r.versions.length === 0 && r.profiles.length === 0)
