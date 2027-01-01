@@ -60,6 +60,7 @@ const ENTRY_POINTS = [
   'src/update.ts',
   'src/dsh-adapter/migrate/entry.ts',
   'src/dsh-adapter/migrate/cli.ts',
+  'src/dsh-adapter/splash-worker.ts',
   'src/ink/sixel-worker.ts',
 ]
 

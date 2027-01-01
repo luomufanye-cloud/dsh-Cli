@@ -37,3 +37,4 @@
 - 新增 `src/components/StartupBootScreen.tsx`：首帧后若 DSH 基础插件仍在组合（`channel.ready === false`），由 `Chat` 继续显示同一套鲸鱼/字标/流光开屏动画，直到会话就绪后再进入 Launchpad，不再中途露出主页的“正在启动 DSH…”占位页；只在本次进程实际显示过原生开屏时启用，不影响非 TTY/测试路径。
 - 新增 `scripts/verify-host-resolution-cache.ts`（缓存命中、目录缺失/补丁变更失效、禁用开关、旧宿主回退）；`verify-startup-splash.ts` 补充进程级 shown/finish 断言。
 - 开屏质感升级：帧率提升到约 30 fps，鲸鱼与字标按同色段合并写入 ANSI 降低闪屏；鲸鱼加入蓝青渐变、斜向扫光、呼吸光晕与爱心动画；原生开屏与 React 续播共用同一套 whale runs 渲染和共享计时，交接时动画位置连续不重置。
+- 开屏动画改为独立子进程渲染（`src/dsh-adapter/splash-worker.ts`），不再被 DSH 模块加载与 122 个基础插件组合阻塞主线程；原生开屏一直保持到启动会话就绪（或失败/用户跳过）后才停止并挂载 Ink 界面，Launchpad 出现即可用，不再中途切到卡顿的加载页。

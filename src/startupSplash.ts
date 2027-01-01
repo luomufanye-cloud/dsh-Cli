@@ -11,6 +11,8 @@
  */
 import { composeWhaleGrid, RESTING_POSE, type WhaleLayerPose } from './components/whaleLayers.js'
 import { HANDOFF_ACK_FD_ENV } from './handoffAck.js'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 export type SplashRgb = readonly [number, number, number]
 type Rgb = SplashRgb
@@ -36,6 +38,7 @@ export interface StartupSplashOptions {
   env?: NodeJS.ProcessEnv
   stdout?: StartupSplashOutputStream
   stdin?: StartupSplashInputStream
+  useWorker?: boolean
   color?: boolean
   now?: () => number
   schedule?: (tick: () => void, intervalMs: number) => unknown
@@ -47,6 +50,7 @@ export interface StartupSplashOptions {
 export interface StartupSplashHandle {
   readonly active: boolean
   stop(): void
+  stopAsync(): Promise<void>
 }
 
 export interface SplashFrameOptions {
@@ -59,7 +63,8 @@ export interface SplashFrameOptions {
 export const STARTUP_SPLASH_DISABLE_ENV = 'DSH_TUI_NO_SPLASH'
 
 const ENTER_SEQUENCE = '\x1b[?1049h\x1b[?7l\x1b[?25l\x1b[2J\x1b[H'
-const LEAVE_SEQUENCE = '\x1b[0m\x1b[?7h\x1b[?1049l\x1b[2J\x1b[H\x1b[?25h'
+export const SPLASH_LEAVE_SEQUENCE = '\x1b[0m\x1b[?7h\x1b[?1049l\x1b[2J\x1b[H\x1b[?25h'
+const LEAVE_SEQUENCE = SPLASH_LEAVE_SEQUENCE
 const DEFAULT_FRAME_INTERVAL_MS = 33
 
 const WHALE_WIDTH = 40
@@ -462,7 +467,15 @@ const readTerminalSize = (stdout: StartupSplashOutputStream): { columns: number;
 const inactiveHandle = (): StartupSplashHandle => ({
   active: false,
   stop: () => undefined,
+  stopAsync: () => Promise.resolve(),
 })
+
+let skipHandler: (() => void) | undefined
+
+/** The deferred-screen owner: called when the user skips the splash with a key. */
+export function setStartupSplashSkipHandler(handler: (() => void) | undefined): void {
+  skipHandler = handler
+}
 
 /**
  * Starts the full-screen splash on the given streams (defaults to the real
@@ -479,6 +492,10 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
   let active = true
   let rawEnabled = false
   let timer: unknown
+  let child: ChildProcess | undefined
+  let childStopRequested = false
+  let childStopPromise: Promise<void> | undefined
+  let settleChildStop: (() => void) | undefined
   const previousRaw = stdin.isRaw === true
   const now = options.now ?? (() => Date.now())
   const color = options.color ?? startupSplashColorEnabled(env)
@@ -487,10 +504,52 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
   const exit = options.exit ?? (code => process.exit(code))
   const frameIntervalMs = options.frameIntervalMs ?? DEFAULT_FRAME_INTERVAL_MS
   const startedAt = now()
+  const startedWall = Date.now()
+  const useWorker = options.useWorker ?? (
+    options.stdout === undefined
+    && options.stdin === undefined
+    && import.meta.url.endsWith('.js')
+  )
 
-  function stop(): void {
-    if (!active) return
-    active = false
+  function requestChildStop(): Promise<void> {
+    if (childStopPromise !== undefined) return childStopPromise
+    childStopPromise = new Promise<void>(resolve => {
+      let settled = false
+      const done = (): void => {
+        if (settled) return
+        settled = true
+        resolve()
+      }
+      settleChildStop = done
+      const timer = setTimeout(done, 600)
+      timer.unref?.()
+      if (child === undefined || child.exitCode !== null) {
+        done()
+        return
+      }
+      childStopRequested = true
+      try {
+        if (child.connected) child.send({ type: 'stop' })
+        else child.kill()
+      } catch {
+        try { child.kill() } catch { /* already gone */ }
+        done()
+      }
+    })
+    return childStopPromise
+  }
+
+  function cleanupCore(): void {
+    if (child !== undefined) {
+      void requestChildStop()
+      const toKill = child
+      const killTimer = setTimeout(() => {
+        if (toKill.exitCode === null) {
+          try { toKill.kill() } catch { /* already gone */ }
+        }
+      }, 800)
+      killTimer.unref?.()
+    }
     if (timer !== undefined) {
       try {
         cancel(timer)
@@ -520,10 +579,40 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
     }
     rawEnabled = false
     process.removeListener('exit', onExit)
-    try {
-      stdout.write(LEAVE_SEQUENCE)
-    } catch {
-      // Best effort terminal restore.
+  }
+
+  function stop(): void {
+    if (!active) return
+    active = false
+    const hadChild = child !== undefined
+    cleanupCore()
+    if (!hadChild) {
+      try {
+        stdout.write(LEAVE_SEQUENCE)
+      } catch {
+        // Best effort terminal restore.
+      }
+    }
+  }
+
+  async function stopAsync(): Promise<void> {
+    const wasActive = active
+    if (active) {
+      active = false
+      const hadChild = child !== undefined
+      cleanupCore()
+      if (!hadChild) {
+        try {
+          stdout.write(LEAVE_SEQUENCE)
+        } catch {
+          // Best effort terminal restore.
+        }
+      }
+    }
+    if (childStopPromise !== undefined) {
+      await childStopPromise
+    } else if (wasActive && child !== undefined) {
+      await requestChildStop()
     }
   }
 
@@ -536,6 +625,7 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
         : String(chunk)
     stop()
     if (text.includes('\x03')) exit(130)
+    else skipHandler?.()
   }
 
   function onExit(): void {
@@ -556,6 +646,11 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
     } catch {
       // A broken pipe/terminal must never block boot.
     }
+  }
+
+  function startMainTimer(): void {
+    if (!active || timer !== undefined) return
+    timer = schedule(paint, frameIntervalMs)
   }
 
   process.once('exit', onExit)
@@ -581,13 +676,52 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
     }
   }
   paint()
-  timer = schedule(paint, frameIntervalMs)
+  if (useWorker) {
+    try {
+      const size = readTerminalSize(stdout)
+      const workerPath = fileURLToPath(new URL('../dsh-adapter/splash-worker.js', import.meta.url))
+      child = spawn(process.execPath, [workerPath], {
+        stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+        env: {
+          ...process.env,
+          DSH_TUI_SPLASH_CHILD: JSON.stringify({
+            columns: size.columns,
+            rows: size.rows,
+            color,
+            startedAt: startedWall,
+            intervalMs: frameIntervalMs,
+          }),
+        },
+      })
+      const toStop = child
+      child.on('message', (message: unknown) => {
+        if (message !== null && typeof message === 'object' && (message as { type?: unknown }).type === 'stopped') {
+          settleChildStop?.()
+        }
+      })
+      child.on('error', () => {
+        if (active && !childStopRequested) startMainTimer()
+        settleChildStop?.()
+      })
+      child.on('exit', () => {
+        if (active && !childStopRequested) startMainTimer()
+        settleChildStop?.()
+        if (child === toStop) child = undefined
+      })
+    } catch {
+      child = undefined
+      startMainTimer()
+    }
+  } else {
+    timer = schedule(paint, frameIntervalMs)
+  }
 
   return {
     get active() {
       return active
     },
     stop,
+    stopAsync,
   }
 }
 
@@ -619,6 +753,14 @@ export function finishStartupSplash(): void {
   const handle = appSplash
   appSplash = undefined
   handle?.stop()
+}
+
+/** Async finish for the first-screen mount: waits for worker stdout writes to flush before restoring. */
+export async function finishStartupSplashAsync(): Promise<void> {
+  appSplashSettled = true
+  const handle = appSplash
+  appSplash = undefined
+  if (handle !== undefined) await handle.stopAsync()
 }
 
 /** Whether the process-wide splash is currently owning the terminal. */

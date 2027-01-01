@@ -19,6 +19,12 @@ export interface EntrySlot {
   /** The DSH side. The row calls it once, after the Loader settled; it never
    *  throws (a failure lands in the mounted screen). */
   attachDsh?: (ctx: unknown, runtimeConfig: unknown, configOwner: unknown) => Promise<void>
+  /**
+   * Set when the entry defers the first screen mount so the raw boot splash
+   * keeps the terminal until startup settles (the entry awaits its own
+   * `firstFrameFlushed` only for an immediate mount).
+   */
+  screenDeferred?: boolean
   /** A row applied again after `attachDsh` was taken (its services came
    *  back after unloading under the screen, #1651): the hook that remounts
    *  the DSH seams on the new row and reopens the screen's session if it
