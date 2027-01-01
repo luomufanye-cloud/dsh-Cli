@@ -34,17 +34,25 @@
 - **One interface, multiple kernels**: switch between DSH, Claude, Codex and ACP agents, sharing the same session, model, approval and projection UI.
 - **Session and workspace management**: resume, fork, rewind, archive, workspace full-text search, and read-only migration of Claude Code / Codex / OMP / zcode / Grok Build histories.
 - **Extensible**: themes, slash commands, status-bar fields, side panels, and scenario/workspace plugins.
-- **Automation CLI**: headless `dsh-cli -p "task"` runs, JSON output, `doctor`, `migrate`, and `safe` rescue mode.
+- **Startup & boot splash**: faster startup with pre-registered bundled presets, on-demand kernel probing and multi-entry host caches; a full-screen pixel-whale boot splash rendered by a dedicated process with synchronized differential frames until DSH is ready (any key skips, `DSH_TUI_NO_SPLASH=1` disables).
+- **Automation CLI & OpenFactory**: headless `dsh-cli -p "task"` runs, JSON output, `doctor`, `migrate`, and `safe` rescue mode; DSH `0.4.0-rc.2` is validated and `dsh-cli` can act as an OpenFactory custom worker. `/factory` opens OpenFactory for the current project via terminal handoff.
 
 ## dsh-Cli vs upstream dsh-TUI
 
-This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT). Current changes cover the project/repository identity (**dsh-Cli**), attribution and fork notices, package metadata/README positioning, startup optimizations (pre-registering bundled presets while the DSH host composes, probing optional kernels on demand instead of at launch, and multi-entry caches for the DSH runtime resolution and host lookup across profiles and PATH variants), a full-screen terminal boot splash that continues until DSH is ready (pixel-whale animation, hides the startup terminal content, any key skips, `DSH_TUI_NO_SPLASH=1` disables), the command entry renamed to `dsh-cli` (replacing upstream's `dsh-tui` / `dst`), an optional `dsh-cli shim` that makes bare `dsh` open this terminal UI, and OpenFactory integration (DSH 0.4.0-rc.2 headless CLI support, an OpenFactory custom worker config, and the `/factory` terminal-handoff command). The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
+This fork starts from dsh-TUI `v0.22.2` (commit `8f7445c0`, MIT), keeps upstream's features and npm package / profile compatibility, and adds:
+
+- **Identity & entry**: renamed to **dsh-Cli** with fork attribution and notices; command entry is `dsh-cli` (replacing upstream's `dsh-tui` / `dst`). `dsh-cli shim install` makes bare `dsh` open this TUI while `dsh <args>` still runs the official CLI (reversible).
+- **Faster startup**: bundled presets pre-register while the DSH host composes; optional kernels probe on demand; runtime-resolution and host-lookup caches keep multiple entries so alternating profiles and PATH variants hit (LRU + targeted invalidation).
+- **Clean boot splash**: full-screen pixel whale and shimmering `DSH CLI` wordmark rendered by a dedicated child process with synchronized output and differential repainting (no ghosting or tearing), staying on screen until DSH is ready; any key skips, `DSH_TUI_NO_SPLASH=1` disables.
+- **OpenFactory integration**: the automation CLI validates DSH `0.4.0-rc.2` (`run` and management commands); `/factory` opens OpenFactory for the current project via terminal handoff; `dsh-cli` works as an OpenFactory custom worker configured in `~/.openfactory/workers.json` (separate permissions for builder and reviewer), see [Automation CLI](docs/cli.en.md#openfactory-worker-integration).
+
+The npm package name stays compatible with upstream, and every modification is recorded in [CHANGES.md](CHANGES.md).
 
 
 
 ## Quick Start
 
-- **Install this fork from source** (latest code on `main`: `dsh-cli`, startup optimizations, and `dsh-cli shim`) — Node `^24.22.3 || >=26.13.1` for current DSH, pnpm ≥10:
+- **Install this fork from source** (latest code on `main`: `dsh-cli`, startup/splash optimizations, OpenFactory integration and `dsh-cli shim`) — Node `^24.22.3 || >=26.13.1` for current DSH, pnpm ≥10:
 
 ```sh
 git clone https://github.com/luomufanye-cloud/dsh-Cli.git
@@ -76,7 +84,7 @@ Sign in via `/auth` or `/provider` (or set `DEEPSEEK_API_KEY`), and run `/update
 No. It is an independent community fork of [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI), distributed under MIT. It is not affiliated with or endorsed by the original author or the DeepSeek Harness project.
 
 **What is the difference between dsh-Cli and dsh-TUI?**
-Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/project identity, attribution and metadata, adds startup optimizations (bundled preset pre-registration and on-demand kernel probing), renames the command to `dsh-cli`, and adds `dsh-cli shim` so bare `dsh` can open this terminal UI. All changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
+Starting from the `v0.22.2` upstream baseline, dsh-Cli changes the repository/project identity and attribution, renames the command to `dsh-cli`, adds `dsh-cli shim` so bare `dsh` can open this terminal UI, and layers fork-specific improvements on top: startup optimizations (bundled preset pre-registration, on-demand kernel probing, multi-entry runtime-resolution and host-lookup caches), a dedicated-process boot splash with synchronized differential frames and no ghosting, and OpenFactory integration (`/factory` terminal handoff plus an OpenFactory custom-worker configuration). All changes are tracked in [CHANGES.md](CHANGES.md) — see [dsh-Cli vs upstream dsh-TUI](#dsh-cli-vs-upstream-dsh-tui).
 
 **Which backends does dsh-Cli support?**
 DeepSeek Harness (DSH) is the primary backend. Claude, Codex and ACP agents (`acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, `acp-pi`) are also supported through the shared interface.
@@ -104,7 +112,7 @@ Download a build from this repository's [Releases](https://github.com/luomufanye
 
 <h3 align="center">One Terminal UI, Multiple Coding Kernels</h3>
 
-<p align="center">Switch seamlessly between <strong>DSH</strong>, <strong>Claude</strong>, and <strong>Codex</strong> via <code>/kernel</code> with native brand themes &amp; companions; import existing histories read-only with <code>dsh-tui migrate</code>.</p>
+<p align="center">Switch seamlessly between <strong>DSH</strong>, <strong>Claude</strong>, and <strong>Codex</strong> via <code>/kernel</code> with native brand themes &amp; companions; import existing histories read-only with <code>dsh-cli migrate</code>.</p>
 
 <p align="center">
   <picture>
@@ -113,7 +121,7 @@ Download a build from this repository's [Releases](https://github.com/luomufanye
   </picture>
 </p>
 
-ACP agents also use the shared UI: `acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, and `acp-pi`. Install the corresponding CLI first, then choose it with `/kernel` or `dsh-tui --backend <id>`. Available features depend on the agent's advertised capabilities; Pi uses the community `pi-acp` bridge. See [ACP architecture and limits](docs/agent-backend-design.en.md).
+ACP agents also use the shared UI: `acp-agy`, `acp-opencode`, `acp-gemini`, `acp-qwen`, and `acp-pi`. Install the corresponding CLI first, then choose it with `/kernel` or `dsh-cli --backend <id>`. Available features depend on the agent's advertised capabilities; Pi uses the community `pi-acp` bridge. See [ACP architecture and limits](docs/agent-backend-design.en.md).
 
 For agy, an open session's `/login` offers advertised methods and saves Gemini keys through the host credential store. Headless hosts can authenticate before opening a conversation with `openAgyAuthentication`. First-start TUI login and delivery of Google sign-in links to remote devices still have the limits described in [Antigravity login](docs/agent-backend-design.en.md#antigravity-login-and-the-host-entry).
 
@@ -146,13 +154,14 @@ For agy, an open session's `/login` offers advertised methods and saves Gemini k
 | `dsh-cli update` · `doctor` · `safe` | One-shot aligned upgrade · pre-flight checks · diagnostics & rescue |
 | `dsh-cli migrate [agent]` | Read-only import from Claude Code, Codex, OMP, zcode, or Grok Build |
 | `/model` `/kernel` `/resume` `/team` `/settings` | Model & effort · switch kernel · session manager (workspace full-text search on DSH 0.4+) · Agent Teams · settings |
+| `/factory [args...]` | Open [OpenFactory](https://github.com/AgentlyLabs/OpenFactory) for this project via terminal handoff; see [OpenFactory worker integration](docs/cli.en.md#openfactory-worker-integration) |
 | `Ctrl+B` · `Ctrl+O` · `Ctrl+R` · `Esc×2` · `?` | Side panel · toggle details · project history search · rewind · all shortcuts |
 
 On DSH 0.4+ hosts, the session manager's filter also searches the selected workspace's stored conversation content (title, prompts, replies, thinking, tool calls/results) and highlights matches inline, with bounded backoff refresh while the first index builds; search stays inside that workspace, and legacy hosts or other backends keep the local metadata filter.
 
 On DSH 0.4+, `/settings` also provides a dedicated **Auxiliary models** page for the host's shared auxiliary model, active task slots (session titles, timeline reports, translation, auto review, and plugin slots) and the TUI's own **session recap** model and reasoning effort. Model changes atomically clear an incompatible effort, and an independent recap route never inherits the main session's sampling controls. DSH ≤0.3.0 still lets you pick a recap model (with `auxiliary` and host slots hidden); Claude / Codex and other non-DSH backends do not mount the page and ignore its DSH routes. See [Configuration](docs/configuration.en.md#auxiliary-models-and-session-recap-dsh-04).
 
-On DSH 0.4+, workspaces carry an ordered folder list whose first entry is the main folder. `dsh-tui path1 path2 ...` makes `path1` the main folder and syncs the workspace to exactly that list (a single folder or no folder keeps stored additional folders); extra folders are available to sessions from their first turn. Folder arguments must be existing directories: tokens that are absolute, start with `~/`, `./`, or `../`, or contain `/` or `\` without whitespace are treated as explicit paths and missing/non-directory ones are rejected before launch; any other token that is not an existing directory — including a prompt phrase containing whitespace such as `"fix src/index.ts"` — starts the prompt, and everything after `--` is literal prompt text. Manage folders from the session manager's **Manage folders** editor or with `/workspace dirs` / `add-dir` / `remove-dir`; `/resume` merges registrations sharing a main folder and still lists each session once under its own `cwd` (a session whose own `cwd` is an additional folder appears only in its `History only` row, never duplicated under the main workspace). Legacy hosts and non-DSH backends keep `path1` as the working folder and report ignored extras without blocking launch.
+On DSH 0.4+, workspaces carry an ordered folder list whose first entry is the main folder. `dsh-cli path1 path2 ...` makes `path1` the main folder and syncs the workspace to exactly that list (a single folder or no folder keeps stored additional folders); extra folders are available to sessions from their first turn. Folder arguments must be existing directories: tokens that are absolute, start with `~/`, `./`, or `../`, or contain `/` or `\` without whitespace are treated as explicit paths and missing/non-directory ones are rejected before launch; any other token that is not an existing directory — including a prompt phrase containing whitespace such as `"fix src/index.ts"` — starts the prompt, and everything after `--` is literal prompt text. Manage folders from the session manager's **Manage folders** editor or with `/workspace dirs` / `add-dir` / `remove-dir`; `/resume` merges registrations sharing a main folder and still lists each session once under its own `cwd` (a session whose own `cwd` is an additional folder appears only in its `History only` row, never duplicated under the main workspace). Legacy hosts and non-DSH backends keep `path1` as the working folder and report ignored extras without blocking launch.
 
 On DSH 0.4+, `/team on` / `/team off` also saves `agent-team.defaultEnabled` when the host exposes that settings namespace, so new root sessions inherit the choice; the report notes that new sessions will inherit this state, and a failed default save only warns while the current session's switch stays in effect. Older hosts keep the original per-session report. Background-job cards, the `/jobs` panel, the status-line hover summary and `jobs-toast-*` notifications prefer a job's human-readable `description` when present, moving the raw command to the expanded detail or secondary line (blank or missing descriptions fall back to the label); foreground `attached` jobs stay out of the roster and transcript cards until promoted. Permanent session deletion uses `workspaceRegistry.deleteSession` on 0.4+ (cascading subagent/side sessions, releasing stopped live handles via `workspace/session-stop`, and clearing local cache/MRU/resume markers for every deleted id), falling back to the local log delete on 0.3 and older. On 0.4+, plain turn cancellation keeps queued input flowing to the next turn via the shape-probed `Agent.wake()` (called only when a running turn with queued work was interrupted), while `Esc` still parks it in the stop dock and external `keepInbox` cancels stay parked until explicitly resumed.
 

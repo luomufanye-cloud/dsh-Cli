@@ -33,17 +33,25 @@
 - **一套界面，多个内核**：可在 DSH、Claude、Codex 与 ACP Agent 间切换，共用同一套会话、模型、审批与投影界面。
 - **会话与工作区管理**：恢复、fork、回退、归档、工作区全文搜索，以及只读导入 Claude Code / Codex / OMP / zcode / Grok Build 历史。
 - **可扩展**：主题、斜杠命令、状态栏字段、侧栏面板与场景/工作区插件。
-- **自动化 CLI**：无界面 `dsh-cli -p "任务"` 执行、JSON 输出、`doctor`、`migrate` 与 `safe` 救援模式。
+- **启动与开屏**：预注册 bundled presets、按需探测内核与多条目宿主缓存带来更快的启动；全屏像素鲸鱼开屏动画由独立子进程以同步差分帧渲染，持续到 DSH 就绪（任意键跳过，`DSH_TUI_NO_SPLASH=1` 关闭）。
+- **自动化 CLI 与 OpenFactory**：无界面 `dsh-cli -p "任务"` 执行、JSON 输出、`doctor`、`migrate` 与 `safe` 救援模式；已兼容 DSH `0.4.0-rc.2`，可作为 OpenFactory 自定义 worker；`/factory` 可在当前项目通过终端交接打开 OpenFactory。
 
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
-本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位、启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测、多 profile 与 PATH 变体均能命中的 DSH runtime resolution 和宿主定位多条目缓存）、持续到 DSH 就绪的全屏终端启动开屏动画（像素鲸鱼动画、隐藏启动终端内容、任意键跳过、`DSH_TUI_NO_SPLASH=1` 关闭）、将命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`）、可选的 `dsh-cli shim`（让裸 `dsh` 默认打开本终端界面），以及 OpenFactory 集成（headless CLI 兼容 DSH 0.4.0-rc.2、OpenFactory 自定义 worker 配置与 `/factory` 终端交接命令）。npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
+本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步，保留上游全部功能与 npm 包名 / profile 兼容，并加入以下改动：
+
+- **身份与入口**：项目与仓库更名为 **dsh-Cli**，补充归属与 fork 声明；命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`）。`dsh-cli shim install` 可让裸 `dsh` 默认打开本终端界面，带参数的 `dsh <args>` 仍交给官方 CLI（可随时还原）。
+- **启动更快**：DSH 宿主组合期间并行预注册 bundled presets；其它内核改为按需探测；runtime resolution 与宿主定位缓存改为多条目（多 profile、多 PATH 变体均能命中，带 LRU 与针对性失效修复）。
+- **干净的开屏动画**：全屏像素鲸鱼与 `DSH CLI` 流光大字由独立子进程渲染，使用 DEC 同步输出与差分重绘避免残影、撕裂和透明格背景泄漏，并持续到 DSH 就绪后才切到 Launchpad；任意键跳过，`DSH_TUI_NO_SPLASH=1` 关闭。
+- **OpenFactory 集成**：自动化 CLI 兼容 DSH `0.4.0-rc.2`（`run` 与管理命令）；`/factory` 通过终端交接在当前项目打开 OpenFactory；`dsh-cli` 可配置为 OpenFactory 自定义 worker（`~/.openfactory/workers.json`，builder 与 reviewer 独立权限），见 [自动化 CLI](docs/cli.md#openfactory-worker-集成)。
+
+npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
 
 
 
 ## 快速开始
 
-- **从源码安装本 fork**（`main` 最新代码：`dsh-cli`、启动优化与 `dsh-cli shim`）——当前 DSH 需 Node `^24.22.3 || >=26.13.1`，pnpm ≥10：
+- **从源码安装本 fork**（`main` 最新代码：`dsh-cli`、启动与开屏优化、OpenFactory 集成与 `dsh-cli shim`）——当前 DSH 需 Node `^24.22.3 || >=26.13.1`，pnpm ≥10：
 
 ```sh
 git clone https://github.com/luomufanye-cloud/dsh-Cli.git
@@ -75,7 +83,7 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
 不是。它是基于 [dsh-TUI](https://github.com/ccch1mneyyy/dsh-TUI) 的独立社区修改版，采用 MIT 许可；与原作者及 DeepSeek Harness 项目均无官方关联，也不代表其背书。
 
 **dsh-Cli 和 dsh-TUI 有什么区别？**
-本分支从上游 `v0.22.2` 基线起步，dsh-Cli 变更了项目与仓库身份、归属声明和元数据，增加了 bundled presets 预注册与内核按需探测的启动优化，将命令入口改为 `dsh-cli`，并增加 `dsh-cli shim` 让裸 `dsh` 可以打开本终端界面；全部改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
+本分支从上游 `v0.22.2` 基线起步，dsh-Cli 变更了项目与仓库身份、归属声明，将命令入口改为 `dsh-cli`，并增加 `dsh-cli shim` 让裸 `dsh` 可以打开本终端界面，同时加入 fork 专属改进：启动优化（bundled presets 预注册、内核按需探测、多条目 runtime resolution 与宿主定位缓存）、由独立子进程同步差分绘制的无残影开屏动画，以及 OpenFactory 集成（`/factory` 终端交接与 OpenFactory 自定义 worker 配置）。全部改动记录在 [CHANGES.md](CHANGES.md)，详见 [dsh-cli 与上游 dsh-TUI 的区别](#dsh-cli-与上游-dsh-tui-的区别)。
 
 **支持哪些后端？**
 主后端为 DeepSeek Harness（DSH）；同时支持 Claude、Codex 与 ACP Agent（`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`）。
@@ -103,7 +111,7 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
 
 <h3 align="center">一套终端界面，连接多种编程内核</h3>
 
-<p align="center"><code>/kernel</code> 随时切换 <strong>DSH</strong>、<strong>Claude</strong> 与 <strong>Codex</strong>，自带专属品牌主题与像素陪伴；<code>dsh-tui migrate</code> 只读无损导入多代理历史会话。</p>
+<p align="center"><code>/kernel</code> 随时切换 <strong>DSH</strong>、<strong>Claude</strong> 与 <strong>Codex</strong>，自带专属品牌主题与像素陪伴；<code>dsh-cli migrate</code> 只读无损导入多代理历史会话。</p>
 
 <p align="center">
   <picture>
@@ -112,7 +120,7 @@ DSH 0.4 下，`/preset chat` 支持日常对话、搜索和读取网页，`/pres
   </picture>
 </p>
 
-ACP agent 也共用这套界面：`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`。先安装对应 CLI，再通过 `/kernel` 或 `dsh-tui --backend <id>` 选择；具体功能取决于 agent 声明的能力，Pi 使用社区 `pi-acp` 桥接。见 [ACP 架构与限制](docs/agent-backend-design.md#acp)。
+ACP agent 也共用这套界面：`acp-agy`、`acp-opencode`、`acp-gemini`、`acp-qwen`、`acp-pi`。先安装对应 CLI，再通过 `/kernel` 或 `dsh-cli --backend <id>` 选择；具体功能取决于 agent 声明的能力，Pi 使用社区 `pi-acp` 桥接。见 [ACP 架构与限制](docs/agent-backend-design.md#acp)。
 
 agy 已打开会话中的 `/login` 可列出声明的登录方法，并通过主机凭据库保存 Gemini Key。无界面主机可用 `openAgyAuthentication` 在打开聊天会话前认证。首次 TUI 启动登录、Google 登录链接传往远程设备仍有边界，见 [Antigravity 登录](docs/agent-backend-design.md#antigravity-登录与主机入口)。
 
@@ -145,13 +153,14 @@ agy 已打开会话中的 `/login` 可列出声明的登录方法，并通过主
 | `dsh-cli update` · `doctor` · `safe` | 一键对齐版本 · 环境体检 · 只读诊断与救援 profile |
 | `dsh-cli migrate [agent]` | 只读导入 Claude Code / Codex / OMP / zcode / Grok Build 对话 |
 | `/model` `/kernel` `/resume` `/team` `/settings` | 模型与推理强度 · 切内核 · 统一会话管理（DSH 0.4+ 工作区内全文搜索）· Agent Teams · 设置 |
+| `/factory [参数...]` | 通过终端交接在当前项目打开 [OpenFactory](https://github.com/AgentlyLabs/OpenFactory)；OpenFactory worker 配置见 [自动化 CLI](docs/cli.md#openfactory-worker-集成) |
 | `Ctrl+B` · `Ctrl+O` · `Ctrl+R` · `Esc×2` · `?` | 侧栏面板 · 展开详情 · 项目历史搜索 · 时间回溯 · 全部快捷键 |
 
 在 DSH 0.4+ 宿主上，会话管理界面的输入框还会搜索当前已选工作区里的历史会话正文（标题、提问、回复、思考、工具调用与结果），并在行内高亮命中片段，首次建索引时会自动退避续查刷新；搜索严格限定在该工作区内，旧宿主与其他后端保持本地元数据筛选。
 
 在 DSH 0.4+ 上，`/settings` 还提供独立的**辅助模型**页：统一管理宿主共享辅助模型、活跃任务槽（会话标题、时间线报告、翻译、自动审查及插件槽）与 TUI 会话回顾（Recap）的独立模型和推理强度。切换模型会在同一次保存中原子清空不兼容的推理强度，Recap 独立路由不会继承主会话的采样参数。DSH ≤0.3.0 仍可为 Recap 指定模型（隐藏 `auxiliary` 与宿主槽）；Claude / Codex 等非 DSH 后端不挂载该页、忽略其中的 DSH 路由。详见[配置参考](docs/configuration.md#辅助模型与会话回顾dsh-04)。
 
-在 DSH 0.4+ 上，工作区持有一组有序目录（首项是主目录）。`dsh-tui 路径1 路径2 ...` 会把 `路径1` 作为主目录，并将工作区目录同步为恰好该列表（只传一个目录或不传目录则保留已有附加目录）；附加目录从会话首轮起即可用。目录参数必须是已存在目录：绝对路径、以 `~/`、`./`、`../` 开头或包含 `/` 或 `\` 且不含空白的参数按显式路径校验，不存在或不是目录会在启动前报错；其他不是已存在目录的参数（包括含空白的提示词句，如 `"fix src/index.ts"`）开始作为提示词，`--` 之后的全部内容作为字面提示词。可在会话管理界面的「管理目录」弹层或 `/workspace dirs` / `add-dir` / `remove-dir` 中管理；`/resume` 会把主目录相同的登记合并为一行，同时仍按会话自身的 `cwd` 保证每个会话只出现一次（若历史会话自身 `cwd` 恰为附加目录，它只在对应「仅历史」行出现一次，不会并入或重复到主工作区行）。旧宿主与非 DSH 后端仍让 `路径1` 作为工作目录生效，仅对忽略的附加目录给出提示，不阻塞启动。
+在 DSH 0.4+ 上，工作区持有一组有序目录（首项是主目录）。`dsh-cli 路径1 路径2 ...` 会把 `路径1` 作为主目录，并将工作区目录同步为恰好该列表（只传一个目录或不传目录则保留已有附加目录）；附加目录从会话首轮起即可用。目录参数必须是已存在目录：绝对路径、以 `~/`、`./`、`../` 开头或包含 `/` 或 `\` 且不含空白的参数按显式路径校验，不存在或不是目录会在启动前报错；其他不是已存在目录的参数（包括含空白的提示词句，如 `"fix src/index.ts"`）开始作为提示词，`--` 之后的全部内容作为字面提示词。可在会话管理界面的「管理目录」弹层或 `/workspace dirs` / `add-dir` / `remove-dir` 中管理；`/resume` 会把主目录相同的登记合并为一行，同时仍按会话自身的 `cwd` 保证每个会话只出现一次（若历史会话自身 `cwd` 恰为附加目录，它只在对应「仅历史」行出现一次，不会并入或重复到主工作区行）。旧宿主与非 DSH 后端仍让 `路径1` 作为工作目录生效，仅对忽略的附加目录给出提示，不阻塞启动。
 
 在 DSH 0.4+ 上，`/team on` / `/team off` 还会在宿主提供 `agent-team` 设置命名空间时同步保存 `agent-team.defaultEnabled`，新根会话会沿用该选择；报告会注明「新会话将沿用此状态」，保存失败只记警告且不影响当前会话已生效的切换，旧宿主保持原有会话级文案。后台任务卡、`/jobs` 面板、状态栏悬停摘要与 `jobs-toast-*` 通知优先显示任务的人类可读 `description`，原始命令退到展开详情或次行（描述缺失或空白时回退 `label`）；前台 `attached` 任务在转入后台前不出现在名册与转录卡中。永久会话删除在 0.4+ 接入 `workspaceRegistry.deleteSession`（级联删除子代理/side 会话，经 `workspace/session-stop` 停止并释放运行中的句柄，同时清理每个被删会话的本地缓存、MRU 与 resume 目标），0.3 及更旧宿主继续回退本地日志删除。0.4+ 上普通取消仅在正在中断运行中回合且确有排队消息时经形状探测的 `Agent.wake()` 保持排队消息继续进入下一回合，`Esc` 仍会把队列停靠到停机 dock，外部 `keepInbox` 取消保持停放直到显式唤醒。
 
