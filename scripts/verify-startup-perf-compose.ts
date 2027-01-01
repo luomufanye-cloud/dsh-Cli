@@ -4,7 +4,7 @@
  *   1. TimeSlicedInclude wave chunking, event-loop yielding, stopping() abort & restore (#2197)
  *   2. Initial HMR one-shot fingerprint guard: skip no-op, allow real edits & requiredIds, auto-unbind (#2196)
  *   3. Priority bundled-preset registration + background parallel rest + barrier + teardown safety (S4-1)
- *   4. findHostDsh warm cache hit + invalidation on PATH / earlier-dir / mtime change (S2-3)
+ *   4. findHostDsh warm cache hits across PATH variants + invalidation on earlier-dir / mtime change (S2-3)
  *   5. resolvePersistedSessionMetadata single JSONL read (S4-2)
  *   6. Startup skill-snapshot & session-listing deduplication (S4-3)
  *
@@ -258,9 +258,13 @@ try {
     const cacheHome = join(root, 'cache-home')
     const binA = join(root, 'bin-a')
     const binB = join(root, 'bin-b')
+    const benignDir = join(root, 'benign-dir')
+    const trailingDir = join(root, 'trailing-dir')
     mkdirSync(cacheHome, { recursive: true })
     mkdirSync(binA, { recursive: true })
     mkdirSync(binB, { recursive: true })
+    mkdirSync(benignDir, { recursive: true })
+    mkdirSync(trailingDir, { recursive: true })
     const makeFakeHostDir = (binDir: string, version: string): string => {
       const pkgDir = join(binDir, 'node_modules', '@deepseek-ai', 'dsh')
       mkdirSync(join(pkgDir, 'lib'), { recursive: true })
@@ -280,24 +284,76 @@ try {
       PATH: [binA, binB].join(delimiter),
       PATHEXT: '.COM;.EXE;.BAT;.CMD',
     }
-    const first = findHostDsh(env)
     const cacheFile = join(cacheHome, '.dsh-tui', 'host-dsh-cache.json')
-    check('findHostDsh resolves host and writes warm cache',
-      'packageDir' in first && first.packageDir === pkgB && existsSync(cacheFile), first)
-    const cachedJson = JSON.parse(readFileSync(cacheFile, 'utf8')) as { packageDir: string }
-    check('findHostDsh cache records resolved packageDir', cachedJson.packageDir === pkgB)
+    const traceFile = join(root, 'host-cache-trace.jsonl')
+    const previousTrace = process.env.DSH_TUI_BOOT_TRACE
+    const marks = (): string[] => existsSync(traceFile)
+      ? readFileSync(traceFile, 'utf8').trim().split('\n').filter(Boolean).map(line => (JSON.parse(line) as { mark: string }).mark)
+      : []
+    const resetMarks = (): void => { rmSync(traceFile, { force: true }) }
+    const entriesOf = (): { packageDir: string }[] =>
+      (JSON.parse(readFileSync(cacheFile, 'utf8')) as { entries: { packageDir: string }[] }).entries
+    process.env.DSH_TUI_BOOT_TRACE = traceFile
+    try {
+      resetMarks()
+      const first = findHostDsh(env)
+      check('findHostDsh resolves host and writes warm cache',
+        'packageDir' in first && first.packageDir === pkgB && existsSync(cacheFile), first)
+      check('findHostDsh cache records resolved packageDir', entriesOf()[0]?.packageDir === pkgB)
+      check('cold findHostDsh reports a miss', marks().includes('host-dsh-cache-miss') && !marks().includes('host-dsh-cache-hit'), marks())
 
-    const second = findHostDsh(env)
-    check('findHostDsh returns identical result from warm cache',
-      'packageDir' in second && second.packageDir === pkgB, second)
+      resetMarks()
+      const second = findHostDsh(env)
+      check('findHostDsh returns identical result from warm cache',
+        'packageDir' in second && second.packageDir === pkgB, second)
+      check('warm findHostDsh reports a hit', marks().includes('host-dsh-cache-hit') && !marks().includes('host-dsh-cache-miss'), marks())
 
-    // Dropping a new `dsh` into an earlier PATH directory (binA) invalidates cache!
-    const pkgA = makeFakeHostDir(binA, '0.2.2-rc.6')
-    const future = new Date(Date.now() + 5000)
-    utimesSync(binA, future, future)
-    const third = findHostDsh(env)
-    check('findHostDsh invalidates cache when an earlier PATH directory changes',
-      'packageDir' in third && third.packageDir === pkgA, third)
+      // A PATH suffix change (a later directory that cannot shadow binB) must not miss.
+      resetMarks()
+      const trailing = findHostDsh({ ...env, PATH: [binA, binB, trailingDir].join(delimiter) })
+      check('findHostDsh cache ignores trailing PATH changes',
+        'packageDir' in trailing && trailing.packageDir === pkgB && marks().includes('host-dsh-cache-hit') && entriesOf().length === 1, { trailing, marks: marks() })
+
+      // Alternating PATH variants keep separate entries and hit after the first resolution of each.
+      const envPrefixed = { ...env, PATH: [benignDir, binA, binB].join(delimiter) }
+      resetMarks()
+      const prefixedFirst = findHostDsh(envPrefixed)
+      check('a new PATH variant resolves and adds a cache entry',
+        'packageDir' in prefixedFirst && prefixedFirst.packageDir === pkgB && entriesOf().length === 2 && marks().includes('host-dsh-cache-miss'),
+        { prefixedFirst, entries: entriesOf().length, marks: marks() })
+      resetMarks()
+      const prefixedSecond = findHostDsh(envPrefixed)
+      const plainAgain = findHostDsh(env)
+      check('alternating PATH variants both hit the multi-entry cache',
+        'packageDir' in prefixedSecond && prefixedSecond.packageDir === pkgB
+        && 'packageDir' in plainAgain && plainAgain.packageDir === pkgB
+        && marks().filter(mark => mark === 'host-dsh-cache-hit').length === 2
+        && !marks().includes('host-dsh-cache-miss'),
+        { marks: marks() })
+
+      // An unrelated mtime change in an earlier PATH directory (no new dsh) still hits.
+      const future = new Date(Date.now() + 5000)
+      utimesSync(binA, future, future)
+      resetMarks()
+      const unchanged = findHostDsh(env)
+      check('an earlier PATH mtime change without a new dsh keeps the cache hit',
+        'packageDir' in unchanged && unchanged.packageDir === pkgB && marks().includes('host-dsh-cache-hit'), { unchanged, marks: marks() })
+
+      // Dropping a new `dsh` into an earlier PATH directory (binA) invalidates cache!
+      const pkgA = makeFakeHostDir(binA, '0.2.2-rc.6')
+      utimesSync(binA, future, future)
+      resetMarks()
+      const third = findHostDsh(env)
+      check('findHostDsh invalidates cache when an earlier PATH directory gains a dsh',
+        'packageDir' in third && third.packageDir === pkgA && marks().includes('host-dsh-cache-miss'), { third, marks: marks() })
+      resetMarks()
+      const afterShadow = findHostDsh(env)
+      check('the shadowing host is cached and hits on the next lookup',
+        'packageDir' in afterShadow && afterShadow.packageDir === pkgA && marks().includes('host-dsh-cache-hit'), { afterShadow, marks: marks() })
+    } finally {
+      if (previousTrace === undefined) delete process.env.DSH_TUI_BOOT_TRACE
+      else process.env.DSH_TUI_BOOT_TRACE = previousTrace
+    }
   }
 
   // ── 5. resolvePersistedSessionMetadata single JSONL read (S4-2) ────────
