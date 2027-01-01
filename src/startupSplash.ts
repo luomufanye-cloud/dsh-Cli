@@ -216,8 +216,16 @@ const renderWhaleRows = (elapsedMs: number, color: boolean): string[] =>
   splashWhaleRuns(elapsedMs, color).map(runs => {
     if (!color) return runs.map(run => run.text).join('')
     let line = ''
+    let styled = false
     for (const run of runs) {
       if (run.fg === undefined && run.bg === undefined) {
+        // A transparent run after a colored cell must reset SGR first: its
+        // spaces would otherwise inherit the previous background and paint
+        // phantom colored pixels past the sprite (ghost/trail artifacts).
+        if (styled) {
+          line += '\x1b[0m'
+          styled = false
+        }
         line += run.text
         continue
       }
@@ -225,6 +233,7 @@ const renderWhaleRows = (elapsedMs: number, color: boolean): string[] =>
       if (run.fg !== undefined) line += colorCodes(run.fg).fg
       if (run.bg !== undefined) line += colorCodes(run.bg).bg
       line += run.text
+      styled = true
     }
     return `${line}\x1b[0m`
   })

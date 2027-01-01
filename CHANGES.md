@@ -51,3 +51,4 @@
 - `src/startupSplash.ts` 新增有状态差分绘制器 `StartupSplashPainter`：首帧/窗口尺寸变化时清屏重绘，后续只重画发生变化的行，使用绝对光标定位（不依赖 `\r\n` 与自动换行）、每行 `\x1b[0m\x1b[K` 清除到行尾，并用 DEC 同步输出（`\x1b[?2026h`/`\x1b[?2026l`）包住每次更新；恢复序列先退出同步模式，避免窗口/终端慢时旧帧叠加与撕裂残影。
 - 独立开屏子进程 `src/dsh-adapter/splash-worker.ts` 改为递归定时调度并尊重 stdout 背压（未 drain 时跳帧、drain 后按当前时间绘制），动态读取窗口尺寸响应 resize；父进程停止等待超时时先强制结束子进程，避免它继续写帧覆盖 Ink 界面。
 - `scripts/verify-startup-splash.ts` 补充差分绘制、同步输出、未变化帧跳过与 resize 清屏断言。
+- 修复鲸鱼行内“彩色段之后的透明段”未先 `\x1b[0m` 重置 SGR 的问题：透明空格会继承上一格背景色，在动画里形成拖尾/残影色块；`verify-startup-splash.ts` 增加全尺寸/多时刻背景泄漏断言。

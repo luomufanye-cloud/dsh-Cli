@@ -36,6 +36,28 @@ function visibleWidth(line: string): number {
 function frameLines(frame: string): string[] {
   return frame.replace(/^\x1b\[H/u, '').split('\r\n')
 }
+/** Count visible spaces still painted with a non-default background (ghost pixels). */
+function backgroundLeaks(frame: string): number {
+  let background = false
+  let leaks = 0
+  for (let index = 0; index < frame.length;) {
+    if (frame[index] === '\x1b' && frame[index + 1] === '[') {
+      let end = index + 2
+      while (end < frame.length && !/[A-Za-z]/u.test(frame[end]!)) end += 1
+      const params = frame.slice(index + 2, end)
+      const final = frame[end]
+      if (final === 'm') {
+        if (params === '' || params === '0') background = false
+        else if (params.startsWith('48;')) background = true
+      }
+      index = end + 1
+      continue
+    }
+    if (frame[index] === ' ' && background) leaks += 1
+    index += 1
+  }
+  return leaks
+}
 
 // ── Trigger matrix ───────────────────────────────────────────────────────────
 check('interactive TTY shows splash', shouldShowStartupSplash({}, true, true))
@@ -114,6 +136,15 @@ check('every terminal size stays within rows/columns', fits, dimensions.join(', 
 const indicatorAdvances = renderStartupSplashFrame({ columns: 120, rows: 40, elapsedMs: 0, color: false })
   !== renderStartupSplashFrame({ columns: 120, rows: 40, elapsedMs: 150, color: false })
 check('indicator/whale animate on a monochrome terminal too', indicatorAdvances)
+{
+  let leaks = 0
+  for (const elapsedMs of [0, 500, 1600, 2600, 3200]) {
+    for (const [columns, rows] of [[120, 40], [80, 24], [60, 20], [30, 6]] as const) {
+      leaks += backgroundLeaks(renderStartupSplashFrame({ columns, rows, elapsedMs, color: true }))
+    }
+  }
+  check('transparent cells never inherit a whale background (no phantom colored blocks)', leaks === 0, `leaks=${leaks}`)
+}
 
 // ── Stateful differential painter ───────────────────────────────────────────
 {
