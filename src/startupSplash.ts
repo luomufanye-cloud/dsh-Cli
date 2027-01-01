@@ -63,8 +63,10 @@ export interface SplashFrameOptions {
 export const STARTUP_SPLASH_DISABLE_ENV = 'DSH_TUI_NO_SPLASH'
 
 const ENTER_SEQUENCE = '\x1b[?1049h\x1b[?7l\x1b[?25l\x1b[2J\x1b[H'
-export const SPLASH_LEAVE_SEQUENCE = '\x1b[0m\x1b[?7h\x1b[?1049l\x1b[2J\x1b[H\x1b[?25h'
+export const SPLASH_LEAVE_SEQUENCE = '\x1b[?2026l\x1b[0m\x1b[?7h\x1b[?1049l\x1b[2J\x1b[H\x1b[?25h'
 const LEAVE_SEQUENCE = SPLASH_LEAVE_SEQUENCE
+const SYNC_BEGIN = '\x1b[?2026h'
+const SYNC_END = '\x1b[?2026l'
 const DEFAULT_FRAME_INTERVAL_MS = 33
 
 const WHALE_WIDTH = 40
@@ -427,6 +429,62 @@ export function renderStartupSplashFrame(options: SplashFrameOptions): string {
   return frame
 }
 
+const splashLines = (columns: number, rows: number, elapsedMs: number, color: boolean): string[] => {
+  const content = buildSplashContent(columns, rows, elapsedMs, color)
+  const top = Math.max(0, Math.floor((rows - content.length) / 2))
+  const lines: string[] = []
+  for (let y = 0; y < rows; y += 1) {
+    const index = y - top
+    lines.push(index >= 0 && index < content.length ? content[index]! : '')
+  }
+  return lines
+}
+
+/**
+ * Stateful painter for the animated splash. Instead of rewriting every row on
+ * every tick (which tears and leaves trails on slow Windows consoles), it
+ * repaints only rows whose rendered content changed, positions them with
+ * absolute cursor moves (no scrolling / autowrap edge cases), clears to end
+ * of line after an SGR reset, and brackets each update in DEC synchronized
+ * output. The first frame and any terminal resize repaint everything; an
+ * unchanged tick returns '' so the caller can skip the write entirely.
+ */
+export class StartupSplashPainter {
+  private previous: string[] | undefined
+  private previousSize = ''
+  private readonly color: boolean
+
+  constructor(options: { readonly color?: boolean } = {}) {
+    this.color = options.color !== false
+  }
+
+  paint(elapsedMs: number, size: { readonly columns: number; readonly rows: number }): string {
+    const columns = Math.max(1, Math.floor(Number.isFinite(size.columns) ? size.columns : 80))
+    const rows = Math.max(1, Math.floor(Number.isFinite(size.rows) ? size.rows : 24))
+    const elapsed = Math.max(0, Number.isFinite(elapsedMs) ? elapsedMs : 0)
+    const lines = splashLines(columns, rows, elapsed, this.color)
+    const sizeKey = `${columns}x${rows}`
+    const resized = this.previous !== undefined && this.previousSize !== sizeKey
+    if (this.previous === undefined || resized) {
+      let body = resized ? '\x1b[2J' : ''
+      for (let y = 0; y < rows; y += 1) {
+        body += `\x1b[${y + 1};1H${lines[y]}\x1b[0m\x1b[K`
+      }
+      this.previous = lines
+      this.previousSize = sizeKey
+      return `\x1b[H${SYNC_BEGIN}${body}${SYNC_END}`
+    }
+    let body = ''
+    for (let y = 0; y < rows; y += 1) {
+      if (lines[y] === this.previous[y]) continue
+      body += `\x1b[${y + 1};1H${lines[y]}\x1b[0m\x1b[K`
+    }
+    this.previous = lines
+    this.previousSize = sizeKey
+    return body === '' ? '' : `${SYNC_BEGIN}${body}${SYNC_END}`
+  }
+}
+
 export function startupSplashColorEnabled(env: NodeJS.ProcessEnv): boolean {
   if (env.NO_COLOR !== undefined && env.NO_COLOR !== '') return false
   if (env.FORCE_COLOR === '0') return false
@@ -499,6 +557,7 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
   const previousRaw = stdin.isRaw === true
   const now = options.now ?? (() => Date.now())
   const color = options.color ?? startupSplashColorEnabled(env)
+  const painter = new StartupSplashPainter({ color })
   const schedule = options.schedule ?? ((tick, ms) => setInterval(tick, ms))
   const cancel = options.cancel ?? (handle => clearInterval(handle as ReturnType<typeof setInterval>))
   const exit = options.exit ?? (code => process.exit(code))
@@ -521,7 +580,16 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
         resolve()
       }
       settleChildStop = done
-      const timer = setTimeout(done, 600)
+      const timer = setTimeout(() => {
+        // Never let a wedged frame writer overlap the Ink UI: hard-stop the
+        // child before the caller mounts the first screen.
+        try {
+          if (child !== undefined && child.exitCode === null) child.kill()
+        } catch {
+          // Already gone.
+        }
+        done()
+      }, 1200)
       timer.unref?.()
       if (child === undefined || child.exitCode !== null) {
         done()
@@ -637,12 +705,8 @@ export function startStartupSplash(options: StartupSplashOptions = {}): StartupS
     const size = readTerminalSize(stdout)
     const elapsedMs = now() - startedAt
     try {
-      stdout.write(renderStartupSplashFrame({
-        columns: size.columns,
-        rows: size.rows,
-        elapsedMs,
-        color,
-      }))
+      const frame = painter.paint(elapsedMs, size)
+      if (frame !== '') stdout.write(frame)
     } catch {
       // A broken pipe/terminal must never block boot.
     }

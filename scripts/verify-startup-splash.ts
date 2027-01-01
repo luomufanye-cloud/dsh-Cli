@@ -13,6 +13,7 @@ import {
   shouldShowStartupSplash,
   splashWhaleRuns,
   splashWhalePose,
+  StartupSplashPainter,
   startStartupSplash,
   startupSplashActive,
   startupSplashColorEnabled,
@@ -113,6 +114,37 @@ check('every terminal size stays within rows/columns', fits, dimensions.join(', 
 const indicatorAdvances = renderStartupSplashFrame({ columns: 120, rows: 40, elapsedMs: 0, color: false })
   !== renderStartupSplashFrame({ columns: 120, rows: 40, elapsedMs: 150, color: false })
 check('indicator/whale animate on a monochrome terminal too', indicatorAdvances)
+
+// ── Stateful differential painter ───────────────────────────────────────────
+{
+  const painter = new StartupSplashPainter({ color: true })
+  const firstPaint = painter.paint(0, { columns: 120, rows: 40 })
+  check('painter first frame homes, synchronizes and paints every row',
+    firstPaint.startsWith('\x1b[H\x1b[?2026h')
+    && firstPaint.endsWith('\x1b[?2026l')
+    && (firstPaint.match(/\x1b\[0m\x1b\[K/gu)?.length ?? 0) === 40
+    && !firstPaint.includes('\r\n')
+    && firstPaint.includes('\x1b[1;1H'),
+    `len=${firstPaint.length}`)
+  check('painter skips an unchanged tick', painter.paint(0, { columns: 120, rows: 40 }) === '')
+  const diffPaint = painter.paint(700, { columns: 120, rows: 40 })
+  const diffRows = diffPaint.match(/\x1b\[0m\x1b\[K/gu)?.length ?? 0
+  check('painter diff frame updates only changed rows inside synchronized output',
+    diffPaint.startsWith('\x1b[?2026h') && diffPaint.endsWith('\x1b[?2026l')
+    && diffRows > 0 && diffRows < 40
+    && !diffPaint.includes('\r\n')
+    && !diffPaint.includes('\x1b[2J'),
+    `rows=${diffRows} len=${diffPaint.length}`)
+  const resizedPaint = painter.paint(900, { columns: 80, rows: 24 })
+  check('painter resize clears the old layout and repaints the new size',
+    resizedPaint.startsWith('\x1b[H\x1b[?2026h\x1b[2J')
+    && (resizedPaint.match(/\x1b\[0m\x1b\[K/gu)?.length ?? 0) === 24,
+    `len=${resizedPaint.length}`)
+  const monoPainter = new StartupSplashPainter({ color: false })
+  const monoPaint = monoPainter.paint(0, { columns: 80, rows: 24 })
+  check('monochrome painter emits no truecolor and still synchronizes',
+    monoPaint.includes('\x1b[?2026h') && !monoPaint.includes('\x1b[38;2;') && !monoPaint.includes('\x1b[48;2;'))
+}
 
 // ── Controller lifecycle with fake streams/timers ───────────────────────────
 interface FakeStreams {

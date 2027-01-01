@@ -45,3 +45,9 @@
 - 新增 `/factory [参数...]` 本地命令（全后端可用）：挂起 Ink 做终端交接并在当前项目目录打开 OpenFactory，退出后恢复 TUI；未安装 `openfactory` 时回退 `npx --yes @agentlylabs/openfactory`，失败或非零退出给出提示。实现位于 `src/utils/openFactory.ts`。
 - 文档补充 OpenFactory 自定义 worker 配置示例（`~/.openfactory/workers.json`：`node` + dsh-cli JS 入口，builder `workspace-write`、reviewer `read-only`；headless 凭据库可用 profile patch 显式启用，或在启动 shell 导出 provider key）。
 - 新增 `scripts/verify-openfactory-integration.ts`（`pnpm verify:openfactory`）：PATH 解析（POSIX 可执行位 / Windows PATHEXT）、安装与 npx 回退、交接调用与结果透传、`/factory` 命令目录/可见性/中文描述。
+
+## 2027-01-01 · 开屏动画防残影与流畅度修复
+
+- `src/startupSplash.ts` 新增有状态差分绘制器 `StartupSplashPainter`：首帧/窗口尺寸变化时清屏重绘，后续只重画发生变化的行，使用绝对光标定位（不依赖 `\r\n` 与自动换行）、每行 `\x1b[0m\x1b[K` 清除到行尾，并用 DEC 同步输出（`\x1b[?2026h`/`\x1b[?2026l`）包住每次更新；恢复序列先退出同步模式，避免窗口/终端慢时旧帧叠加与撕裂残影。
+- 独立开屏子进程 `src/dsh-adapter/splash-worker.ts` 改为递归定时调度并尊重 stdout 背压（未 drain 时跳帧、drain 后按当前时间绘制），动态读取窗口尺寸响应 resize；父进程停止等待超时时先强制结束子进程，避免它继续写帧覆盖 Ink 界面。
+- `scripts/verify-startup-splash.ts` 补充差分绘制、同步输出、未变化帧跳过与 resize 清屏断言。

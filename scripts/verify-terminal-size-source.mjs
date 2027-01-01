@@ -74,6 +74,16 @@ const ALLOWED = [
     text: 'stdout.rows',
     reason: 'the full-screen boot splash paints directly to the physical terminal before Ink mounts, so no container size exists yet',
   },
+  {
+    file: 'src/dsh-adapter/splash-worker.ts',
+    text: 'stdout.columns',
+    reason: 'the dedicated splash child paints the physical terminal before Ink mounts and follows terminal resizes until the parent stops it',
+  },
+  {
+    file: 'src/dsh-adapter/splash-worker.ts',
+    text: 'stdout.rows',
+    reason: 'the dedicated splash child paints the physical terminal before Ink mounts and follows terminal resizes until the parent stops it',
+  },
 ]
 
 /** The member name of `a.b`, `a?.b` or `a['b']`, else undefined. */
