@@ -293,7 +293,7 @@ const stateTmp = mkdtempSync(join(tmpdir(), 'verify-handoff-atomic-'))
   check('AlternateScreen: pre-ready exit skips the 1049l (bracket owned by the old parent)', /ownsAltScreenExit\(\)\)/.test(alt) && alt.includes('noteScreenAdopted()'))
   const plugin = readFileSync(join(here, '../src/dsh-adapter/plugin.ts'), 'utf8')
   check('plugin.ts: boot consumes the handoff env (beginHandoffAck)', /beginHandoffAck()/.test(plugin))
-  check('plugin.ts: first-frame watch armed before render', plugin.indexOf('armFirstFrameAck(process.stdout)') < plugin.indexOf('instance = await render(tree'))
+  check('plugin.ts: first-frame watch armed before render', plugin.indexOf('armFirstFrameAck(process.stdout)') < plugin.indexOf('instance = await render('))
   check('plugin.ts: switch branch passes handoffScreen + keepAltScreen (fullscreen only)',
     /const keepAlt = bootedFullscreen/.test(plugin) && /handoffScreen: 'alt'/.test(plugin) && /keepAltScreen: keepAlt/.test(plugin))
   check('plugin.ts: finishExit gates 1049l on ownsAltScreenExit', /ownsAltScreenExit\(\) \? EXIT_ALT_SCREEN : ''/.test(plugin))
