@@ -140,7 +140,7 @@ import { CLEAR_ITERM2_PROGRESS, CLEAR_TAB_STATUS, supportsTabStatus, wrapForMult
 import { addProcessErrorAbsorber, fatalReasonForExit, registerProcessGuardFatalSink } from '../ink/update-overflow-guard.js'
 import { CHANNEL_UI_LIFETIME_ENDED } from '../adapter/channel/ui.js'
 import { markBoot } from '../utils/bootTrace.js'
-import { ensureStartupSplash, finishStartupSplash } from '../startupSplash.js'
+import { ensureStartupSplash, finishStartupSplashAsync, setStartupSplashSkipHandler, startupSplashActive } from '../startupSplash.js'
 import type { EntrySlot } from './entry-slot.js'
 import { TERMINATION_SIGNALS, dieBySignal, type ExitRequest, type ExitRequestAnswer, type ProcessExitSeam, type TerminationSignal } from './process-exit.js'
 import { StartupOpenError, type ChannelStartup } from './channel/state.js'
@@ -3857,32 +3857,50 @@ export async function apply(ctx: Context, runtimeConfig: RuntimeConfig<Config>, 
       children: marginChildren,
     })
   }
-  const tree = buildTree()
-  finishStartupSplash()
-  // Kernel-switch replacement: send the ready ACK once the first frame after
-  // adoption is flushed. Does nothing on an ordinary boot.
-  armFirstFrameAck(process.stdout)
-  markBoot('render-start')
   // The entry's composition right after the mount freezes the event loop for
-  // a while: it waits for the first frame to reach the terminal.
+  // a while: it waits for the first frame to reach the terminal. When the raw
+  // boot splash owns the terminal, keep it alive through composition and
+  // mount only once the startup session is ready (or failed): the animation
+  // stays smooth in its worker and the launchpad appears already usable.
   const awaitsFirstFrame = entrySlot !== undefined
   let frameFlushed = (): void => undefined
   const firstFrame = awaitsFirstFrame ? new Promise<void>(resolve => { frameFlushed = resolve }) : undefined
-  instance = await render(tree, {
-    exitOnCtrlC: false,
-    terminalImages: bootedTerminalImages,
-    ...(awaitsFirstFrame ? { onFrame: () => { frameFlushed() } } : {}),
-  })
-  markBoot('render-done')
-  const isRecompose = lastBootedFullscreen !== undefined
-  lastBootedFullscreen = bootedFullscreen
-  lastBootedTerminalImages = bootedTerminalImages
-  logMouseDebug('apply mount', { bootedFullscreen, isRecompose })
-  // /restart handoff diagnosis: the replacement got all the way to a mounted
-  // UI, so any later death is post-boot (and its stderr keeps flowing to the
-  // parent only within the survival window — this line is the durable mark).
-  if (process.env.DSH_TUI_RESTART_CHILD === '1') {
-    logRestartEvent('boot: UI mounted', { fullscreen: bootedFullscreen, isRecompose })
+  const deferScreen = entrySlot?.dsh === true && startupSplashActive()
+  let screenMounted = false
+  const mountScreen = async (): Promise<void> => {
+    if (screenMounted || exited) return
+    screenMounted = true
+    await finishStartupSplashAsync()
+    setStartupSplashSkipHandler(undefined)
+    // Kernel-switch replacement: send the ready ACK once the first frame after
+    // adoption is flushed. Does nothing on an ordinary boot.
+    armFirstFrameAck(process.stdout)
+    markBoot('render-start')
+    instance = await render(buildTree(), {
+      exitOnCtrlC: false,
+      terminalImages: bootedTerminalImages,
+      ...(awaitsFirstFrame ? { onFrame: () => { frameFlushed() } } : {}),
+    })
+    markBoot('render-done')
+    const isRecompose = lastBootedFullscreen !== undefined
+    lastBootedFullscreen = bootedFullscreen
+    lastBootedTerminalImages = bootedTerminalImages
+    logMouseDebug('apply mount', { bootedFullscreen, isRecompose })
+    // /restart handoff diagnosis: the replacement got all the way to a mounted
+    // UI, so any later death is post-boot (and its stderr keeps flowing to the
+    // parent only within the survival window — this line is the durable mark).
+    if (process.env.DSH_TUI_RESTART_CHILD === '1') {
+      logRestartEvent('boot: UI mounted', { fullscreen: bootedFullscreen, isRecompose })
+    }
+    void instance.waitUntilExit().then(handleExit, handleExit)
+  }
+  if (deferScreen) {
+    entrySlot.screenDeferred = true
+    setStartupSplashSkipHandler(() => {
+      void mountScreen().catch(error => handleStartupError(ctx, error))
+    })
+  } else {
+    await mountScreen()
   }
 
   // External injection channel (dsh.nvim etc.): expose a per-session local
@@ -4141,12 +4159,20 @@ export async function apply(ctx: Context, runtimeConfig: RuntimeConfig<Config>, 
     }
   }
 
-  // The TUI is the front door: when the user unmounts it (Ctrl+C), dispose
-  // the app tree and exit the process. The rejection handler covers
-  // error-driven unmounts — without it a rejected exitPromise became an
-  // unhandled rejection instead of a clean exit. A teardown-driven settle
-  // is swallowed by the funnel (issue #12).
-  void instance.waitUntilExit().then(handleExit, handleExit)
+  if (deferScreen && entrySlot !== undefined) {
+    const maybeMount = (): void => {
+      if (screenMounted || exited) return
+      if (channel.ready === true || channel.startupFailure !== undefined) {
+        void mountScreen().catch(error => handleStartupError(ctx, error))
+      }
+    }
+    const unsubscribeMount = channel.subscribe(maybeMount)
+    ctx.effect(() => () => {
+      unsubscribeMount()
+      setStartupSplashSkipHandler(undefined)
+    }, 'dsh-tui deferred screen')
+    maybeMount()
+  }
 }
 
 function unsupportedWorkspaceTarget(target: string): string {

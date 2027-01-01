@@ -234,14 +234,14 @@ async function runInEntry(kernelBeforeHost: KernelBackendId): Promise<void> {
     handleStartupError(ctx, error)
     return
   }
-  finishStartupSplash()
+  if (slot?.screenDeferred !== true) finishStartupSplash()
   // One owner of a fatal error: with the TUI's process guard up, DSH's
   // fail-loud would exit 1 before the exit funnel ran.
   if (root !== undefined && processGuardActive()) root.uninstallFailLoud()
   if (root === undefined || slot === undefined) return
   // The "starting" frame must reach the terminal before the composition's
   // synchronous stretch.
-  await slot.firstFrameFlushed?.()
+  if (slot.screenDeferred !== true) await slot.firstFrameFlushed?.()
   markBoot('entry-compose-start')
   armRootCapabilityGuard(ctx)
   const loaderOf = (): { await(): Promise<unknown> } | undefined => ctx.get('loader' as never) as { await(): Promise<unknown> } | undefined
