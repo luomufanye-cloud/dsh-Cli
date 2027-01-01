@@ -33,8 +33,8 @@
 - 跳过矩阵：非 TTY、`DSH_TUI_NO_SPLASH=1`、`TERM=dumb`、内核切换 handoff 与 `/restart` 替换；播放中任意键跳过，`Ctrl+C` 还原终端后以 130 退出；`NO_COLOR` / `FORCE_COLOR=0` 时无彩色。窄/矮终端自动降级为紧凑字标或单行标题，保持行列不溢出。
 - 在 `src/dsh-adapter/host-entry.ts` 与 `src/dsh-adapter/plugin.ts` 接入生命周期（`ensureStartupSplash` / `finishStartupSplash`），失败/委托/退出路径均会还原终端。
 - 新增 `scripts/verify-startup-splash.ts`（`pnpm verify:startup-splash`）；`scripts/verify-terminal-size-source.mjs` 登记开屏对物理终端尺寸的读取；配置文档（中英）补充 `DSH_TUI_NO_SPLASH`。
-- 启动加载优化：`src/dsh-adapter/host-dsh.ts` 将 `createRuntimeResolution` 的结果缓存到 `~/.dsh-tui/host-resolution-cache.json`，按安装清单、profile/lockfile、bundle 补丁与包目录存在性校验失效；本地热启动的 runtime resolution 阶段由约 0.44s 降到缓存命中校验，`entry-hijacked` 约缩短 0.5–0.8s（可用 `DSH_TUI_DISABLE_HOST_CACHE=1` 关闭缓存）。
+- 启动加载优化：`src/dsh-adapter/host-dsh.ts` 将 `createRuntimeResolution` 的结果缓存到 `~/.dsh-tui/host-resolution-cache.json`，按安装清单、profile/lockfile、bundle 补丁与包目录存在性校验失效；缓存按指纹保留最近 8 条，多 profile 或升级前后交替启动时各自命中（兼容读取旧版单条缓存，LRU 淘汰）。`findHostDsh` 的 `host-dsh-cache.json` 同样保留最近 8 个 PATH 变体，按候选/清单 mtime 与更早 PATH 目录是否新出现 `dsh` 候选校验，无关目录 mtime 变化或尾部 PATH 变化不再误失效。两处命中/未命中通过 `DSH_TUI_BOOT_TRACE` 的 `host-resolution-cache-hit/miss`、`host-dsh-cache-hit/miss` 标记可观测。本地热启动的 runtime resolution 阶段由约 0.44s 降到缓存命中校验，`entry-hijacked` 约缩短 0.5–0.8s（可用 `DSH_TUI_DISABLE_HOST_CACHE=1` 关闭缓存）。
 - 新增 `src/components/StartupBootScreen.tsx`：首帧后若 DSH 基础插件仍在组合（`channel.ready === false`），由 `Chat` 继续显示同一套鲸鱼/字标/流光开屏动画，直到会话就绪后再进入 Launchpad，不再中途露出主页的“正在启动 DSH…”占位页；只在本次进程实际显示过原生开屏时启用，不影响非 TTY/测试路径。
-- 新增 `scripts/verify-host-resolution-cache.ts`（缓存命中、目录缺失/补丁变更失效、禁用开关、旧宿主回退）；`verify-startup-splash.ts` 补充进程级 shown/finish 断言。
+- 新增 `scripts/verify-host-resolution-cache.ts`（缓存命中、多 profile 交替命中/隔离失效、旧版单条缓存兼容、LRU 上限、损坏重建、目录缺失/补丁变更失效、禁用开关、旧宿主回退）；`verify-startup-perf-compose.ts` 补充多 PATH 变体交替命中、尾部 PATH/无关 mtime 不误失效与 boot trace 标记断言；`verify-startup-splash.ts` 补充进程级 shown/finish 断言。
 - 开屏质感升级：帧率提升到约 30 fps，鲸鱼与字标按同色段合并写入 ANSI 降低闪屏；鲸鱼加入蓝青渐变、斜向扫光、呼吸光晕与爱心动画；原生开屏与 React 续播共用同一套 whale runs 渲染和共享计时，交接时动画位置连续不重置。
 - 开屏动画改为独立子进程渲染（`src/dsh-adapter/splash-worker.ts`），不再被 DSH 模块加载与 122 个基础插件组合阻塞主线程；原生开屏一直保持到启动会话就绪（或失败/用户跳过）后才停止并挂载 Ink 界面，Launchpad 出现即可用，不再中途切到卡顿的加载页。

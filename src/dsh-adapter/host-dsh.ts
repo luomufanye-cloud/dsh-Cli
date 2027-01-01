@@ -24,6 +24,7 @@ import { HOST_MODULES, HOST_PACKAGE } from './host-contract.js'
 import { activeVitePlusPackage } from './vite-plus-install.js'
 import { LITE_PROFILE_EXCLUDED_BUNDLES, liteProfilePlan } from './lite-profile.js'
 import { PROCESS_SHUTDOWN_TIMEOUT_MS, type ProcessExitSeam } from './process-exit.js'
+import { markBoot } from '../utils/bootTrace.js'
 
 /** The diagnostic prefix the host's own boot uses. */
 const BIN_NAME = 'dsh'
@@ -38,9 +39,13 @@ const COMPOSE_INITIAL_WAVE_SIZE = 8
 /** Auto-detachment window for the one-shot initial HMR guard (#2196). */
 const INITIAL_HMR_GUARD_TIMEOUT_MS = 5000
 /** On-disk cache schema version for `findHostDsh`. */
-const HOST_DSH_CACHE_VERSION = 1
+const HOST_DSH_CACHE_VERSION = 2
+/** Recent PATH variants kept in the host-location cache. */
+const HOST_DSH_CACHE_MAX_ENTRIES = 8
 /** On-disk cache schema version for the prepared runtime resolution. */
-const HOST_RESOLUTION_CACHE_VERSION = 1
+const HOST_RESOLUTION_CACHE_VERSION = 2
+/** Recent profiles/installations kept in the runtime-resolution cache. */
+const HOST_RESOLUTION_CACHE_MAX_ENTRIES = 8
 
 type Warn = (line: string) => void
 
@@ -120,10 +125,10 @@ function windowsDshNames(env: NodeJS.ProcessEnv): Set<string> {
   return names
 }
 
+type HostDshLocationFound = Extract<HostDshLocation, { readonly packageDir: string }>
+
 interface HostDshCacheEntry {
-  readonly version: typeof HOST_DSH_CACHE_VERSION
   readonly platform: NodeJS.Platform
-  readonly pathHash: string
   readonly dirIndex: number
   readonly dirMtimes: readonly (number | null)[]
   readonly candidatePath: string
@@ -133,16 +138,16 @@ interface HostDshCacheEntry {
   readonly via: 'link' | 'shim' | 'beside'
 }
 
+interface HostDshCacheFile {
+  readonly version: typeof HOST_DSH_CACHE_VERSION
+  readonly entries: readonly HostDshCacheEntry[]
+}
+
 function hostDshCachePath(env: NodeJS.ProcessEnv): string | undefined {
   if (env.DSH_TUI_DISABLE_HOST_CACHE === '1') return undefined
   const home = env.HOME ?? env.USERPROFILE ?? (env === process.env ? homedir() : undefined)
   if (home === undefined || home === '') return undefined
   return join(home, '.dsh-tui', 'host-dsh-cache.json')
-}
-
-function hostPathHash(rawPath: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): string {
-  const pathext = platform === 'win32' ? (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD') : ''
-  return createHash('sha256').update(platform).update('\0').update(rawPath).update('\0').update(pathext).digest('hex')
 }
 
 function statMtimeMs(path: string): number | null {
@@ -153,61 +158,90 @@ function statMtimeMs(path: string): number | null {
   }
 }
 
-function readCachedHostDsh(
-  cachePath: string,
-  dirs: readonly string[],
-  pathHash: string,
-  platform: NodeJS.Platform,
-): Extract<HostDshLocation, { readonly packageDir: string }> | undefined {
+const sameHostPath = (left: string, right: string, platform: NodeJS.Platform): boolean =>
+  platform === 'win32'
+    ? win32.resolve(left).toLowerCase() === win32.resolve(right).toLowerCase()
+    : posix.resolve(left) === posix.resolve(right)
+
+function isHostDshCacheEntry(value: unknown): value is HostDshCacheEntry {
+  if (value === null || typeof value !== 'object') return false
+  const entry = value as Partial<HostDshCacheEntry>
+  return typeof entry.platform === 'string'
+    && typeof entry.dirIndex === 'number'
+    && Number.isInteger(entry.dirIndex)
+    && entry.dirIndex >= 0
+    && Array.isArray(entry.dirMtimes)
+    && entry.dirMtimes.length === entry.dirIndex + 1
+    && entry.dirMtimes.every(value => value === null || typeof value === 'number')
+    && typeof entry.candidatePath === 'string'
+    && typeof entry.candidateMtimeMs === 'number'
+    && typeof entry.manifestMtimeMs === 'number'
+    && typeof entry.packageDir === 'string'
+    && (entry.via === 'link' || entry.via === 'shim' || entry.via === 'beside')
+}
+
+function readHostDshCacheEntries(cachePath: string): HostDshCacheEntry[] {
   let parsed: unknown
   try {
     parsed = JSON.parse(readFileSync(cachePath, 'utf8'))
   } catch {
-    return undefined
+    return []
   }
-  if (parsed === null || typeof parsed !== 'object') return undefined
-  const entry = parsed as Partial<HostDshCacheEntry>
-  if (
-    entry.version !== HOST_DSH_CACHE_VERSION
-    || entry.platform !== platform
-    || entry.pathHash !== pathHash
-    || typeof entry.dirIndex !== 'number'
-    || !Number.isInteger(entry.dirIndex)
-    || entry.dirIndex < 0
-    || entry.dirIndex >= dirs.length
-    || !Array.isArray(entry.dirMtimes)
-    || entry.dirMtimes.length !== entry.dirIndex + 1
-    || typeof entry.candidatePath !== 'string'
-    || typeof entry.candidateMtimeMs !== 'number'
-    || typeof entry.manifestMtimeMs !== 'number'
-    || typeof entry.packageDir !== 'string'
-    || (entry.via !== 'link' && entry.via !== 'shim' && entry.via !== 'beside')
-  ) {
-    return undefined
-  }
-  for (let index = 0; index <= entry.dirIndex; index += 1) {
-    const dir = dirs[index]
-    const expected = entry.dirMtimes[index]
-    if (dir === undefined || dir === '') {
-      if (expected !== null) return undefined
-      continue
+  if (parsed === null || typeof parsed !== 'object') return []
+  const file = parsed as { version?: unknown; entries?: unknown }
+  const rawEntries: unknown[] = file.version === HOST_DSH_CACHE_VERSION && Array.isArray(file.entries)
+    ? file.entries
+    : file.version === 1
+      ? [parsed]
+      : []
+  return rawEntries.filter(isHostDshCacheEntry)
+}
+
+function hostDshCacheEntryValid(
+  entry: HostDshCacheEntry,
+  dirs: readonly string[],
+  names: readonly string[],
+  platform: NodeJS.Platform,
+): boolean {
+  if (entry.platform !== platform || entry.dirIndex >= dirs.length) return false
+  const dir = dirs[entry.dirIndex]
+  if (dir === undefined || dir === '' || !sameHostPath(dirname(entry.candidatePath), dir, platform)) return false
+  for (let index = 0; index < entry.dirIndex; index += 1) {
+    const earlier = dirs[index]
+    if (earlier === undefined || earlier === '') continue
+    if (statMtimeMs(earlier) === entry.dirMtimes[index]) continue
+    // An unrelated change in an earlier PATH directory must not invalidate the
+    // entry; only a newly appeared `dsh` candidate there shadows it.
+    for (const name of names) {
+      if (existsSync(join(earlier, name))) return false
     }
-    if (statMtimeMs(dir) !== expected) return undefined
   }
-  if (statMtimeMs(entry.candidatePath) !== entry.candidateMtimeMs) return undefined
-  if (statMtimeMs(join(entry.packageDir, 'package.json')) !== entry.manifestMtimeMs) return undefined
-  if (!isHostPackage(entry.packageDir)) return undefined
-  return { packageDir: entry.packageDir, via: entry.via }
+  if (statMtimeMs(entry.candidatePath) !== entry.candidateMtimeMs) return false
+  if (statMtimeMs(join(entry.packageDir, 'package.json')) !== entry.manifestMtimeMs) return false
+  return isHostPackage(entry.packageDir)
+}
+
+function readCachedHostDsh(
+  cachePath: string,
+  dirs: readonly string[],
+  names: readonly string[],
+  platform: NodeJS.Platform,
+): HostDshLocationFound | undefined {
+  for (const entry of readHostDshCacheEntries(cachePath)) {
+    if (hostDshCacheEntryValid(entry, dirs, names, platform)) {
+      return { packageDir: entry.packageDir, via: entry.via }
+    }
+  }
+  return undefined
 }
 
 function writeCachedHostDsh(
   cachePath: string,
   dirs: readonly string[],
   dirIndex: number,
-  pathHash: string,
   platform: NodeJS.Platform,
   candidatePath: string,
-  found: Extract<HostDshLocation, { readonly packageDir: string }>,
+  found: HostDshLocationFound,
 ): void {
   if (found.via !== 'link' && found.via !== 'shim' && found.via !== 'beside') return
   const candidateMtimeMs = statMtimeMs(candidatePath)
@@ -218,10 +252,8 @@ function writeCachedHostDsh(
     const dir = dirs[index]
     dirMtimes.push(dir === undefined || dir === '' ? null : statMtimeMs(dir))
   }
-  const payload: HostDshCacheEntry = {
-    version: HOST_DSH_CACHE_VERSION,
+  const entry: HostDshCacheEntry = {
     platform,
-    pathHash,
     dirIndex,
     dirMtimes,
     candidatePath,
@@ -229,6 +261,14 @@ function writeCachedHostDsh(
     manifestMtimeMs,
     packageDir: found.packageDir,
     via: found.via,
+  }
+  const entries = readHostDshCacheEntries(cachePath)
+    .filter(kept => kept.platform !== platform
+      || kept.dirIndex !== dirIndex
+      || !sameHostPath(kept.candidatePath, candidatePath, platform))
+  const payload: HostDshCacheFile = {
+    version: HOST_DSH_CACHE_VERSION,
+    entries: [entry, ...entries].slice(0, HOST_DSH_CACHE_MAX_ENTRIES),
   }
   const tmpPath = `${cachePath}.${process.pid}.${randomUUID()}.tmp`
   try {
@@ -309,9 +349,99 @@ type HostRuntimeResolutionCtor = new (
   warnings?: readonly string[],
 ) => HostRuntimeResolution
 
+interface HostResolutionCacheTable {
+  readonly profilesDir: unknown
+  readonly profileDir: unknown
+  readonly localPackageNames: unknown
+  readonly entries: readonly { readonly packageDir?: unknown }[]
+  readonly bundlePlugins: unknown
+  readonly linkedRoots: unknown
+}
+
+interface HostResolutionCacheEntry {
+  readonly fingerprint: string
+  readonly warnings: readonly string[]
+  readonly table: HostResolutionCacheTable
+  readonly profileName?: string
+  readonly updatedAt?: number
+}
+
+interface HostResolutionCacheFile {
+  readonly version: typeof HOST_RESOLUTION_CACHE_VERSION
+  readonly entries: readonly HostResolutionCacheEntry[]
+}
+
 function hostResolutionCtor(host: HostDsh): HostRuntimeResolutionCtor | undefined {
   const candidate = (host.appBoot as unknown as { readonly ProfileRuntimeResolution?: unknown }).ProfileRuntimeResolution
   return typeof candidate === 'function' ? candidate as HostRuntimeResolutionCtor : undefined
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function asHostResolutionTable(value: unknown): HostResolutionCacheTable | undefined {
+  if (!isRecord(value) || !Array.isArray(value.entries)) return undefined
+  if (!value.entries.every(entry => isRecord(entry))) return undefined
+  return value as unknown as HostResolutionCacheTable
+}
+
+function readHostResolutionCacheEntries(cachePath: string): HostResolutionCacheEntry[] {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(readFileSync(cachePath, 'utf8'))
+  } catch {
+    return []
+  }
+  if (!isRecord(parsed)) return []
+  const rawEntries: unknown[] = parsed.version === HOST_RESOLUTION_CACHE_VERSION && Array.isArray(parsed.entries)
+    ? parsed.entries
+    : parsed.version === 1 && typeof parsed.fingerprint === 'string'
+      ? [parsed]
+      : []
+  const entries: HostResolutionCacheEntry[] = []
+  for (const raw of rawEntries) {
+    if (!isRecord(raw) || typeof raw.fingerprint !== 'string') continue
+    const table = asHostResolutionTable(raw.table)
+    if (table === undefined) continue
+    const warnings = Array.isArray(raw.warnings)
+      ? raw.warnings.filter((line): line is string => typeof line === 'string')
+      : []
+    entries.push({
+      fingerprint: raw.fingerprint,
+      warnings,
+      table,
+      ...(typeof raw.profileName === 'string' ? { profileName: raw.profileName } : {}),
+      ...(typeof raw.updatedAt === 'number' ? { updatedAt: raw.updatedAt } : {}),
+    })
+  }
+  return entries
+}
+
+function hostResolutionEntryValid(entry: HostResolutionCacheEntry): boolean {
+  return entry.table.entries.every(row =>
+    typeof row.packageDir === 'string' && existsSync(join(row.packageDir, 'package.json')))
+}
+
+function writeHostResolutionCache(
+  cachePath: string,
+  entry: HostResolutionCacheEntry,
+): void {
+  const entries = readHostResolutionCacheEntries(cachePath)
+    .filter(kept => kept.fingerprint !== entry.fingerprint)
+  entries.unshift(entry)
+  const payload: HostResolutionCacheFile = {
+    version: HOST_RESOLUTION_CACHE_VERSION,
+    entries: entries.slice(0, HOST_RESOLUTION_CACHE_MAX_ENTRIES),
+  }
+  const tmpPath = `${cachePath}.${process.pid}.${randomUUID()}.tmp`
+  try {
+    mkdirSync(dirname(cachePath), { recursive: true })
+    writeFileSync(tmpPath, JSON.stringify(payload) + '\n', 'utf8')
+    renameSync(tmpPath, cachePath)
+  } catch {
+    try { unlinkSync(tmpPath) } catch { /* ignore cleanup failure */ }
+  }
 }
 
 /**
@@ -319,6 +449,8 @@ function hostResolutionCtor(host: HostDsh): HostRuntimeResolutionCtor | undefine
  * installation fingerprints still match, otherwise compute and store it. The
  * resolution BFS reads ~700 package manifests on every launch (~0.4–0.8s);
  * cache hits only validate that the cached package directories still exist.
+ * Recent profiles/installations are kept as separate entries so alternating
+ * profiles (or a restart after an update) do not overwrite each other.
  */
 export async function createCachedHostRuntimeResolution(
   host: HostDsh,
@@ -331,33 +463,17 @@ export async function createCachedHostRuntimeResolution(
   const fingerprint = cachePath === undefined ? undefined : hostResolutionFingerprint(host, profile, installAnchor, home)
   const ctor = hostResolutionCtor(host)
   if (cachePath !== undefined && fingerprint !== undefined && ctor !== undefined) {
-    try {
-      const parsed = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-        version?: unknown
-        fingerprint?: unknown
-        warnings?: unknown
-        table?: { entries?: unknown }
-      }
-      const entries = parsed.table?.entries
-      if (
-        parsed.version === HOST_RESOLUTION_CACHE_VERSION
-        && parsed.fingerprint === fingerprint
-        && Array.isArray(entries)
-        && (entries as { packageDir?: unknown }[]).every(entry =>
-          typeof entry.packageDir === 'string' && existsSync(join(entry.packageDir, 'package.json')))
-      ) {
-        const warnings = Array.isArray(parsed.warnings)
-          ? parsed.warnings.filter((line): line is string => typeof line === 'string')
-          : []
-        return new ctor({ installAnchor, home, profileDir: profile.dir }, parsed.table, warnings)
-      }
-    } catch {
-      // A corrupt or unreadable cache falls through to a fresh computation.
+    const hit = readHostResolutionCacheEntries(cachePath)
+      .find(entry => entry.fingerprint === fingerprint && hostResolutionEntryValid(entry))
+    if (hit !== undefined) {
+      markBoot('host-resolution-cache-hit')
+      return new ctor({ installAnchor, home, profileDir: profile.dir }, hit.table, hit.warnings)
     }
+    markBoot('host-resolution-cache-miss')
   }
   const resolution = await host.appBoot.createRuntimeResolution({ installAnchor, profile, home })
   if (cachePath !== undefined && fingerprint !== undefined && ctor !== undefined) {
-    const table = {
+    const table: HostResolutionCacheTable = {
       profilesDir: resolution.profilesDir,
       profileDir: resolution.profileDir,
       localPackageNames: resolution.localPackageNames,
@@ -365,19 +481,13 @@ export async function createCachedHostRuntimeResolution(
       bundlePlugins: resolution.bundlePlugins,
       linkedRoots: resolution.linkedRoots,
     }
-    const tmpPath = `${cachePath}.${process.pid}.${randomUUID()}.tmp`
-    try {
-      mkdirSync(dirname(cachePath), { recursive: true })
-      writeFileSync(tmpPath, JSON.stringify({
-        version: HOST_RESOLUTION_CACHE_VERSION,
-        fingerprint,
-        warnings: resolution.bundlePluginWarnings,
-        table,
-      }) + '\n', 'utf8')
-      renameSync(tmpPath, cachePath)
-    } catch {
-      try { unlinkSync(tmpPath) } catch { /* ignore cleanup failure */ }
-    }
+    writeHostResolutionCache(cachePath, {
+      fingerprint,
+      profileName: profile.name,
+      updatedAt: Date.now(),
+      warnings: resolution.bundlePluginWarnings,
+      table,
+    })
   }
   return resolution
 }
@@ -394,12 +504,15 @@ export function findHostDsh(env: NodeJS.ProcessEnv = process.env, platform: Node
   const rawPath = env.PATH ?? env.Path ?? ''
   const dirs = rawPath.split(delimiter)
   const cachePath = hostDshCachePath(env)
-  const pathHash = cachePath === undefined ? '' : hostPathHash(rawPath, env, platform)
+  const names = platform === 'win32' ? [...windowsDshNames(env)] : ['dsh']
   if (cachePath !== undefined) {
-    const cached = readCachedHostDsh(cachePath, dirs, pathHash, platform)
-    if (cached !== undefined) return cached
+    const cached = readCachedHostDsh(cachePath, dirs, names, platform)
+    if (cached !== undefined) {
+      markBoot('host-dsh-cache-hit')
+      return cached
+    }
+    markBoot('host-dsh-cache-miss')
   }
-  const names = platform === 'win32' ? windowsDshNames(env) : ['dsh']
   for (let dirIndex = 0; dirIndex < dirs.length; dirIndex += 1) {
     const dir = dirs[dirIndex]!
     if (dir === '') continue
@@ -410,8 +523,8 @@ export function findHostDsh(env: NodeJS.ProcessEnv = process.env, platform: Node
       if (platform === 'win32' && ['dsh.cmd', 'dsh.ps1', 'dsh'].includes(name)) {
         const beside = join(dir, 'node_modules', '@deepseek-ai', 'dsh')
         if (isHostPackage(beside)) {
-          const found: Extract<HostDshLocation, { readonly packageDir: string }> = { packageDir: beside, via: 'beside' }
-          if (cachePath !== undefined) writeCachedHostDsh(cachePath, dirs, dirIndex, pathHash, platform, candidate, found)
+          const found: HostDshLocationFound = { packageDir: beside, via: 'beside' }
+          if (cachePath !== undefined) writeCachedHostDsh(cachePath, dirs, dirIndex, platform, candidate, found)
           return found
         }
       }
@@ -425,13 +538,13 @@ export function findHostDsh(env: NodeJS.ProcessEnv = process.env, platform: Node
       }
       const linked = hostPackageAbove(real)
       if (linked !== undefined) {
-        const found: Extract<HostDshLocation, { readonly packageDir: string }> = { packageDir: linked, via: 'link' }
-        if (cachePath !== undefined) writeCachedHostDsh(cachePath, dirs, dirIndex, pathHash, platform, candidate, found)
+        const found: HostDshLocationFound = { packageDir: linked, via: 'link' }
+        if (cachePath !== undefined) writeCachedHostDsh(cachePath, dirs, dirIndex, platform, candidate, found)
         return found
       }
       const resolved = followLauncher(candidate, real, env, platform)
       if ('packageDir' in resolved && cachePath !== undefined) {
-        writeCachedHostDsh(cachePath, dirs, dirIndex, pathHash, platform, candidate, resolved)
+        writeCachedHostDsh(cachePath, dirs, dirIndex, platform, candidate, resolved)
       }
       return resolved
     }

@@ -37,7 +37,7 @@
 
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
-本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位、启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测、缓存 DSH runtime resolution）、持续到 DSH 就绪的全屏终端启动开屏动画（像素鲸鱼动画、隐藏启动终端内容、任意键跳过、`DSH_TUI_NO_SPLASH=1` 关闭）、将命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`），以及可选的 `dsh-cli shim`（让裸 `dsh` 默认打开本终端界面）。npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
+本分支从 dsh-TUI `v0.22.2`（commit `8f7445c0`，MIT）起步。当前改动包括：项目与仓库更名为 **dsh-Cli**、补充归属与 fork 声明、更新包元数据与 README 定位、启动优化（在 DSH 宿主组合期间并行预注册 bundled presets、其它内核改为按需探测而不是启动时自动探测、多 profile 与 PATH 变体均能命中的 DSH runtime resolution 和宿主定位多条目缓存）、持续到 DSH 就绪的全屏终端启动开屏动画（像素鲸鱼动画、隐藏启动终端内容、任意键跳过、`DSH_TUI_NO_SPLASH=1` 关闭）、将命令入口改为 `dsh-cli`（替换上游的 `dsh-tui` / `dst`），以及可选的 `dsh-cli shim`（让裸 `dsh` 默认打开本终端界面）。npm 包名保持与上游兼容，每项改动都会记录在 [CHANGES.md](CHANGES.md)。
 
 
 
