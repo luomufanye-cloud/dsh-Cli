@@ -362,6 +362,7 @@ dsh-tui
 | `/config` | 无 | 配置来源：`cordis.patch.yml` 路径、启动方式、模型路由 |
 | `/doctor` | 无 | 环境自检 |
 | `/migrate` | `[agent] [--dry-run]` | 从其他编程代理（claude-code/codex/omp/zcode/grok-build）导入对话历史，子进程运行不卡界面，详见[会话迁移](migrate.md) |
+| `/factory` | `[参数...]` | 终端交接打开 [OpenFactory](https://github.com/AgentlyLabs/OpenFactory)（当前项目；退出后恢复 dsh-cli 界面；未安装 `openfactory` 时回退 `npx --yes @agentlylabs/openfactory`） |
 | `/init` | 无 | 在工作目录创建 `AGENTS.md`（created / exists / failed 三态提示） |
 | `/agents` | 无 | 本会话子代理列表 |
 | `/team` | `status`（默认）\| `on` \| `off [force]` | Agent Teams：`/team`（或 `/team status`）报告会话级选择、服务与本会话子代理；`/team on` / `/team off` 写入本会话（根会话及其整棵子代理树）的团队选择，跨重启保持。关闭不停止子代理也不删任务；仍有子代理在运行时 `off` 会先提示，确认用 `/team off force`。DSH 0.4+ 且宿主暴露 `agent-team` 设置命名空间时，`/team on` / `/team off` 还会同步保存 `defaultEnabled`，报告注明「新会话将沿用此状态」；保存失败仅记警告，当前会话已生效的切换不受影响。旧宿主（0.2.2-rc.1 及更早）上开关仍是 `/plugin enable\|disable @deepseek-ai/dsh-experimental-agent-team-profile`，`/team` 只报告并给出迁移提示 |

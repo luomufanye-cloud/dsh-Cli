@@ -173,6 +173,7 @@
     "verify:dsh-shim": "node scripts/verify-dsh-shim.mjs",
     "verify:startup-splash": "node --import tsx/esm scripts/verify-startup-splash.ts",
     "verify:host-resolution-cache": "node --import tsx/esm scripts/verify-host-resolution-cache.ts",
+    "verify:openfactory": "node --import tsx/esm scripts/verify-openfactory-integration.ts",
     "verify:boundary": "node --import tsx/esm scripts/verify-adapter-boundary.ts",
     "verify:script-home-isolation": "node scripts/verify-script-home-isolation.mjs",
     "verify:i18n": "node --import tsx/esm scripts/verify-i18n.ts",

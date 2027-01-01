@@ -523,6 +523,14 @@ const dict = {
   'copied-chars': { zh: '已复制 {{n}} 个字符', en: 'Copied {{n}} characters' },
   'copy-refused-stale': { zh: '选区内容已变化，已取消复制', en: 'Content under the selection changed; copy cancelled' },
   'copy-usage': { zh: '用法：/copy [N]（N = 倒数第 N 条回复，默认 1；如 /copy 2）', en: 'Usage: /copy [N] (N = Nth-latest reply, default 1; e.g. /copy 2)' },
+  'factory-launch-failed': {
+    zh: '无法启动 OpenFactory：请先安装 `npm install -g @agentlylabs/openfactory`，或确认 npx 可用',
+    en: 'Could not start OpenFactory: install it with `npm install -g @agentlylabs/openfactory`, or make sure npx is available',
+  },
+  'factory-exited': {
+    zh: 'OpenFactory 已退出（{{status}}），已返回 dsh-cli',
+    en: 'OpenFactory exited ({{status}}); back in dsh-cli',
+  },
   'copy-no-reply': { zh: '没有可复制的助手回复', en: 'No assistant reply to copy' },
   'copy-out-of-range': { zh: '只有 {{count}} 条可复制的回复', en: { one: 'Only {{count}} reply available', other: 'Only {{count}} replies available' } },
   'copy-streaming': { zh: '回复仍在生成，完成后再复制', en: 'The reply is still streaming; copy after it finishes' },
@@ -1186,6 +1194,7 @@ const dict = {
   'logo-star-stats': { zh: '已陪你 {{hours}} 小时 · 第 {{launches}} 次打开', en: '{{hours}}h together · launch #{{launches}}' },
   'logo-star-ask': { zh: '喜欢 dshTUI 的话，顺手点亮一颗 {{star}}？（点这一行或 {{key}} 一键支持）', en: 'If you like dsh-TUI, would you light a {{star}}? (click this line or {{key}})' },
   'cmd-desc-star': { zh: '给这个项目点个 star（用 gh 一键）' },
+  'cmd-desc-factory': { zh: '终端交接打开 OpenFactory（AI 工厂工作流、多账号与任务）' },
   'star-ok': { zh: '已 star，谢谢！', en: 'Starred — thank you!' },
   'star-no-gh': {
     zh: '没找到 gh（GitHub CLI），已经替你在浏览器里打开仓库页：{{url}}。装一个 gh 就能一键 star：https://cli.github.com',

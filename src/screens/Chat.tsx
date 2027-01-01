@@ -21,6 +21,7 @@ import { actionMatches, effectiveComboDisplay, primaryComboString } from '../uti
 import { formatTokens } from '../terminal-utils/format.js'
 import { formatClock } from '../trajectory/format.js'
 import { homeDir } from '../utils/paths.js'
+import { openOpenFactory } from '../utils/openFactory.js'
 import { displayWorkingDirectory } from '../sessions/format.js'
 import { sessionWorkingDirectory } from '../channel/working-directory.js'
 import { execFileNoThrow } from '../utils/execFileNoThrow.js'
@@ -4217,6 +4218,23 @@ export function Chat({
         // runStarAction（与开屏弹窗共用），异步执行、结果用 notify 报。
         setHelpOpen(false)
         runStarAction()
+        return true
+      }
+      case 'factory': {
+        // OpenFactory keeps its own screen and tasks; hand the terminal over
+        // like an external editor and restore Ink when it exits.
+        setHelpOpen(false)
+        const cwd = channel.cwd
+        void openOpenFactory(rawInput, cwd).then(result => {
+          if (result.code === 0) return
+          if (result.code === null && (result.signal === undefined || result.signal === null)) {
+            channel.notify(t('factory-launch-failed'), { color: 'error', timeoutMs: 8000 })
+            return
+          }
+          channel.notify(t('factory-exited', { status: result.code ?? result.signal ?? '?' }), { color: 'warning', timeoutMs: 6000 })
+        }, () => {
+          channel.notify(t('factory-launch-failed'), { color: 'error', timeoutMs: 8000 })
+        })
         return true
       }
       case 'config': {

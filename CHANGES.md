@@ -38,3 +38,10 @@
 - 新增 `scripts/verify-host-resolution-cache.ts`（缓存命中、多 profile 交替命中/隔离失效、旧版单条缓存兼容、LRU 上限、损坏重建、目录缺失/补丁变更失效、禁用开关、旧宿主回退）；`verify-startup-perf-compose.ts` 补充多 PATH 变体交替命中、尾部 PATH/无关 mtime 不误失效与 boot trace 标记断言；`verify-startup-splash.ts` 补充进程级 shown/finish 断言。
 - 开屏质感升级：帧率提升到约 30 fps，鲸鱼与字标按同色段合并写入 ANSI 降低闪屏；鲸鱼加入蓝青渐变、斜向扫光、呼吸光晕与爱心动画；原生开屏与 React 续播共用同一套 whale runs 渲染和共享计时，交接时动画位置连续不重置。
 - 开屏动画改为独立子进程渲染（`src/dsh-adapter/splash-worker.ts`），不再被 DSH 模块加载与 122 个基础插件组合阻塞主线程；原生开屏一直保持到启动会话就绪（或失败/用户跳过）后才停止并挂载 Ink 界面，Launchpad 出现即可用，不再中途切到卡顿的加载页。
+
+## 2027-01-01 · OpenFactory 集成与 `/factory`
+
+- 自动化 CLI adapter 增加 DSH `0.4.0-rc.2` 验证版本（与 0.2.x 同一 headless 事件/管理协议；本地 live run、`session list` 与文件写入验证通过），`docs/cli.md` / `docs/cli.en.md` 同步。
+- 新增 `/factory [参数...]` 本地命令（全后端可用）：挂起 Ink 做终端交接并在当前项目目录打开 OpenFactory，退出后恢复 TUI；未安装 `openfactory` 时回退 `npx --yes @agentlylabs/openfactory`，失败或非零退出给出提示。实现位于 `src/utils/openFactory.ts`。
+- 文档补充 OpenFactory 自定义 worker 配置示例（`~/.openfactory/workers.json`：`node` + dsh-cli JS 入口，builder `workspace-write`、reviewer `read-only`；headless 凭据库可用 profile patch 显式启用，或在启动 shell 导出 provider key）。
+- 新增 `scripts/verify-openfactory-integration.ts`（`pnpm verify:openfactory`）：PATH 解析（POSIX 可执行位 / Windows PATHEXT）、安装与 npx 回退、交接调用与结果透传、`/factory` 命令目录/可见性/中文描述。

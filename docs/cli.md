@@ -16,7 +16,7 @@ dst run --continue "继续当前目录最近的兼容主会话"
 dst cli --help
 ```
 
-需要安装官方 DSH，当前自动化 adapter 验证版本是 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.4 与 0.2.1-rc.5**；其他版本在任务开始前拒绝。`dst dsh <参数...>` 不经过本地协议转换，不限制官方版本。解析 PATH 上第一个 DSH 安装，也可用 `--dsh-bin /path/to/dsh/lib/bin.js` 或 `DSH_TUI_CLI_DSH_BIN` 指定官方包的已构建 JS 入口；不执行 `.cmd`、PowerShell 或任意 shell 字符串。
+需要安装官方 DSH，当前自动化 adapter 验证版本是 **0.2.0-rc.2、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.4、0.2.1-rc.5 与 0.4.0-rc.2**；其他版本在任务开始前拒绝。`dst dsh <参数...>` 不经过本地协议转换，不限制官方版本。解析 PATH 上第一个 DSH 安装，也可用 `--dsh-bin /path/to/dsh/lib/bin.js` 或 `DSH_TUI_CLI_DSH_BIN` 指定官方包的已构建 JS 入口；不执行 `.cmd`、PowerShell 或任意 shell 字符串。
 
 ### 输入、输出和执行
 
@@ -61,6 +61,41 @@ dst dsh plugin --profile dsh-tui add <package>
 - `mcp status` 只报告已注册的 `mcp__...` 工具，明确返回 `connectionHealth: unavailable`，不能据此判断无工具的服务器是否连接。
 - `auth status` 只查 `DEEPSEEK_API_KEY` 的配置状态及来源，不返回值，不代表账号登录成功、key 有效或所有 provider 已认证。DSH 0.2.1 的默认 headless profile 禁用了凭据服务，此命令返回 `CAPABILITY_UNAVAILABLE`（退出码 3）；需要查询时，显式选择挂载该服务的兼容 profile 或 `--patch`，CLI 不会自行启用凭据库。
 - `capabilities` 声明 adapter 实现的命令及版本限制，不保证任意自定义 profile 都挂载了相应服务。
+
+## OpenFactory worker 集成
+
+[OpenFactory](https://github.com/AgentlyLabs/OpenFactory) 是独立的外部 CLI，可通过 `~/.openfactory/workers.json`（或 `$OPENFACTORY_HOME/workers.json`）接入任意“接收任务参数、自行退出、把最后一条消息打印到 stdout”的命令行 agent。`dsh-cli run` 的默认 text 输出只打印最终答案，可直接作为 OpenFactory 的自定义 worker：
+
+```json
+{
+  "workers": [
+    {
+      "name": "dsh-cli",
+      "command": "node",
+      "run": {
+        "builder": [
+          "/absolute/path/to/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js",
+          "run",
+          "--permission-mode", "workspace-write",
+          "{task}"
+        ],
+        "reviewer": [
+          "/absolute/path/to/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js",
+          "run",
+          "--permission-mode", "read-only",
+          "{task}"
+        ]
+      },
+      "minutes": 60
+    }
+  ]
+}
+```
+
+- `command` 用 `node`，把 dsh-cli 的 JS 入口作为第一个参数：跨平台一致，也避开 OpenFactory 在 Windows 不能直接启动 `.cmd` 包装器的问题。路径可用 `npm root -g` 下的 `@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js`，或用 profile 副本 `~/.dsh/profiles/dsh-tui/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js`。
+- OpenFactory 会在独立 Git worktree 中以该目录为 cwd 启动 worker：builder 用 `workspace-write`，reviewer 用 `read-only`。
+- DSH `headless` profile 默认禁用交互式凭据库；如果 key 保存在 `~/.dsh/.credentials.yaml`，在 `~/.dsh/profiles/headless/cordis.patch.yml`（或每次 worker 参数里的 `--patch <file>`）中显式加入 `- id: credentials` 的 `disabled: false` 与自定义 provider 的 `llm-pi-ai` / `agent-default-model` 配置；这会让无界面子进程读取已存凭据，只在受信任的项目中启用。也可以在启动 OpenFactory 的 shell 中导出 `DEEPSEEK_API_KEY` 或对应 provider 的 `apiKeyEnv`。
+- 在 dsh-cli 的 TUI 会话中输入 `/factory` 可直接打开 OpenFactory（挂起 Ink 做终端交接，退出后恢复界面；未安装 `openfactory` 时回退 `npx --yes @agentlylabs/openfactory`）。
 
 ## 与 TUI 和未来官方 CLI 的边界
 

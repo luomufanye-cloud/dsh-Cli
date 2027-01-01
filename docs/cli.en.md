@@ -16,7 +16,7 @@ dst run --continue "continue this directory's latest compatible root session"
 dst cli --help
 ```
 
-Install the official DSH CLI. The automation adapter currently validates **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.4 and 0.2.1-rc.5**; other versions are rejected before a task starts. `dst dsh <args...>` bypasses protocol conversion and this version restriction. Resolution follows the first DSH installation on PATH. Use `--dsh-bin /path/to/dsh/lib/bin.js` or `DSH_TUI_CLI_DSH_BIN` for an explicit built JS entry belonging to the official package. The adapter never executes a `.cmd`, PowerShell command, or interpolated shell string.
+Install the official DSH CLI. The automation adapter currently validates **0.2.0-rc.2, 0.2.1-rc.2, 0.2.1-rc.3, 0.2.1-rc.4, 0.2.1-rc.5 and 0.4.0-rc.2**; other versions are rejected before a task starts. `dst dsh <args...>` bypasses protocol conversion and this version restriction. Resolution follows the first DSH installation on PATH. Use `--dsh-bin /path/to/dsh/lib/bin.js` or `DSH_TUI_CLI_DSH_BIN` for an explicit built JS entry belonging to the official package. The adapter never executes a `.cmd`, PowerShell command, or interpolated shell string.
 
 ### Input, output and execution
 
@@ -61,6 +61,41 @@ A separate Cordis plugin calls public `sessionQuery`, `llm`, `skills`, `tools`, 
 - `mcp status` observes registered `mcp__...` tools and explicitly returns `connectionHealth: unavailable`; it cannot determine connectivity of a server with no tools.
 - `auth status` describes only `DEEPSEEK_API_KEY` presence/source. It never returns the value or claims account login, key validity, or every provider's authentication. DSH 0.2.1 disables the credential service in its default headless profile, so this command returns `CAPABILITY_UNAVAILABLE` (exit 3). To query it, explicitly choose a compatible profile or `--patch` that mounts that service; the CLI does not enable the credential store itself.
 - `capabilities` describes adapter operations and version limits, not proof that an arbitrary custom profile supplies every service.
+
+## OpenFactory worker integration
+
+[OpenFactory](https://github.com/AgentlyLabs/OpenFactory) is an independent external CLI. Its `~/.openfactory/workers.json` (or `$OPENFACTORY_HOME/workers.json`) accepts any command-line agent that takes the task as arguments, exits by itself, and prints its last message to stdout. `dsh-cli run` text mode prints exactly the final answer, so it works directly as an OpenFactory custom worker:
+
+```json
+{
+  "workers": [
+    {
+      "name": "dsh-cli",
+      "command": "node",
+      "run": {
+        "builder": [
+          "/absolute/path/to/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js",
+          "run",
+          "--permission-mode", "workspace-write",
+          "{task}"
+        ],
+        "reviewer": [
+          "/absolute/path/to/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js",
+          "run",
+          "--permission-mode", "read-only",
+          "{task}"
+        ]
+      },
+      "minutes": 60
+    }
+  ]
+}
+```
+
+- Use `command: "node"` with the dsh-cli JS entry as its first argument: identical on every platform and avoids OpenFactory spawning a Windows `.cmd` shim directly. Find the entry under `npm root -g` (`@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js`) or use the profile copy at `~/.dsh/profiles/dsh-tui/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js`.
+- OpenFactory starts each worker in its own Git worktree with that directory as cwd: `workspace-write` for the builder, `read-only` for the reviewer.
+- DSH's `headless` profile disables the interactive credential store by default. If the key lives in `~/.dsh/.credentials.yaml`, explicitly add `disabled: false` to the `credentials` row and your custom provider `llm-pi-ai` / `agent-default-model` rows in `~/.dsh/profiles/headless/cordis.patch.yml` (or pass `--patch <file>` in the worker args); this lets the headless subprocess read stored credentials, so enable it only in trusted projects. Alternatively export `DEEPSEEK_API_KEY` or the provider's `apiKeyEnv` in the shell that starts OpenFactory.
+- Inside a dsh-cli TUI session, `/factory` opens OpenFactory directly: Ink is suspended for a terminal handoff and restored when it exits; a missing `openfactory` falls back to `npx --yes @agentlylabs/openfactory`.
 
 ## Separation and migration
 
