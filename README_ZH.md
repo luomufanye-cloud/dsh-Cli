@@ -35,6 +35,7 @@
 - **可扩展**：主题、斜杠命令、状态栏字段、侧栏面板与场景/工作区插件。
 - **启动与开屏**：预注册 bundled presets、按需探测内核与多条目宿主缓存带来更快的启动；全屏像素鲸鱼开屏动画由独立子进程以同步差分帧渲染，持续到 DSH 就绪（任意键跳过，`DSH_TUI_NO_SPLASH=1` 关闭）。
 - **自动化 CLI 与 OpenFactory**：无界面 `dsh-cli -p "任务"` 执行、JSON 输出、`doctor`、`migrate` 与 `safe` 救援模式；已兼容 DSH `0.4.0-rc.2`，可作为 OpenFactory 自定义 worker；`/factory` 可在当前项目通过终端交接打开 OpenFactory。
+- **本地 ADE 面板（M1）**：在 TUI 里运行 `/ade`（或启动时设置 `DSH_TUI_ADE=1` 自动开启）会启动仅监听 `127.0.0.1`、每次启动随机 token 鉴权的浏览器面板；复用当前会话的实时对话流、发送/注入/中断、审批与问卷应答，零额外依赖，默认不暴露到局域网。
 
 ## dsh-Cli 与上游 dsh-TUI 的区别
 
@@ -154,6 +155,7 @@ agy 已打开会话中的 `/login` 可列出声明的登录方法，并通过主
 | `dsh-cli migrate [agent]` | 只读导入 Claude Code / Codex / OMP / zcode / Grok Build 对话 |
 | `/model` `/kernel` `/resume` `/team` `/settings` | 模型与推理强度 · 切内核 · 统一会话管理（DSH 0.4+ 工作区内全文搜索）· Agent Teams · 设置 |
 | `/factory [参数...]` | 通过终端交接在当前项目打开 [OpenFactory](https://github.com/AgentlyLabs/OpenFactory)；OpenFactory worker 配置见 [自动化 CLI](docs/cli.md#openfactory-worker-集成) |
+| `/ade` · `/ade start` · `/ade stop` · `/ade status` | 当前会话的本机浏览器面板（轻量 ADE：查看对话、发送/注入/中断、审批与问卷应答） |
 | `Ctrl+B` · `Ctrl+O` · `Ctrl+R` · `Esc×2` · `?` | 侧栏面板 · 展开详情 · 项目历史搜索 · 时间回溯 · 全部快捷键 |
 
 在 DSH 0.4+ 宿主上，会话管理界面的输入框还会搜索当前已选工作区里的历史会话正文（标题、提问、回复、思考、工具调用与结果），并在行内高亮命中片段，首次建索引时会自动退避续查刷新；搜索严格限定在该工作区内，旧宿主与其他后端保持本地元数据筛选。

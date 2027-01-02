@@ -363,6 +363,7 @@ dsh-tui
 | `/doctor` | 无 | 环境自检 |
 | `/migrate` | `[agent] [--dry-run]` | 从其他编程代理（claude-code/codex/omp/zcode/grok-build）导入对话历史，子进程运行不卡界面，详见[会话迁移](migrate.md) |
 | `/factory` | `[参数...]` | 终端交接打开 [OpenFactory](https://github.com/AgentlyLabs/OpenFactory)（当前项目；退出后恢复 dsh-cli 界面；未安装 `openfactory` 时回退 `npx --yes @agentlylabs/openfactory`） |
+| `/ade` | `start`（默认）/ `stop` / `status` | 启动/停止本机浏览器控制面板（轻量 ADE）：查看当前会话并发送/注入/中断消息、处理审批与问卷；详见 §4.10 |
 | `/init` | 无 | 在工作目录创建 `AGENTS.md`（created / exists / failed 三态提示） |
 | `/agents` | 无 | 本会话子代理列表 |
 | `/team` | `status`（默认）\| `on` \| `off [force]` | Agent Teams：`/team`（或 `/team status`）报告会话级选择、服务与本会话子代理；`/team on` / `/team off` 写入本会话（根会话及其整棵子代理树）的团队选择，跨重启保持。关闭不停止子代理也不删任务；仍有子代理在运行时 `off` 会先提示，确认用 `/team off force`。DSH 0.4+ 且宿主暴露 `agent-team` 设置命名空间时，`/team on` / `/team off` 还会同步保存 `defaultEnabled`，报告注明「新会话将沿用此状态」；保存失败仅记警告，当前会话已生效的切换不受影响。旧宿主（0.2.2-rc.1 及更早）上开关仍是 `/plugin enable\|disable @deepseek-ai/dsh-experimental-agent-team-profile`，`/team` 只报告并给出迁移提示 |
@@ -531,6 +532,13 @@ DSH 0.4+ 上的永久删除经宿主 `workspaceRegistry.deleteSession` 执行：
 - 添加/编辑后运行 `/model` 切换到新路由。
 - `/init` 创建 AGENTS.md；`/agents` 子代理列表；`/login` `/logout` 凭证管理。
 - `/permission` `/add-dir` 权限说明；`/hooks` `/vim` `/connect` 为占位。
+
+### 4.10 本地 ADE 面板（`/ade`）
+
+- **启动与停止**：`/ade` 或 `/ade start` 启动并打印带访问 token 的地址（已在运行则复用同一地址）；`/ade stop` 停止面板服务；`/ade status` 打印当前地址。启动时设置 `DSH_TUI_ADE=1`（或旧写法 `DSH_TUI_PANEL=1`）可在交互式 TUI 中使用时自动开启，`DSH_TUI_ADE=0` 可覆盖旧写法。关闭 TUI 进程或退出会话会同时关闭面板服务。
+- **能力（M1，attach 到当前会话）**：浏览器面板通过 HTTP + SSE 实时显示当前会话的对话、工具卡、模型/工作区/git 分支、token 与上下文占用；可发送消息（工作中排队）、注入当前轮次、停止当前回合；审批与问卷以弹层形式出现，必须由用户显式点击选项/填写并提交，面板与终端共享同一 `QuestionStore` / 审批 store，任一端处理后另一端会同步消失，过期操作会收到提示而不会误答。审批的“始终允许”遵循后端/规则提供的可见选项（被抑制时不会提供）。支持多问批次、多选、自定义回答、密码输入与取消提问。
+- **安全边界**：只监听 `127.0.0.1`，每次启动生成随机 token（放在页面 URL 的 `#fragment` 中，页面加载后存入 `sessionStorage` 并从地址栏移除）；API 与 SSE 都要求 `Authorization: Bearer <token>`，并拒绝非本机 `Host`/`Origin` 的请求；不向前端暴露凭据、环境变量或内部对象。链接里的 token 等同访问凭据，请勿分享或粘贴到公开位置；如需换 token，`/ade stop` 后再 `/ade`。
+- **限制**：M1 只服务当前 attach 的这一个会话，暂不支持无 TUI 的 `serve` 模式、多会话/worktree 切换、手机远程或内嵌浏览器；浏览器页面中英文自动跟随浏览器语言，也可在右上角切换。
 
 ## 5. 界面与状态栏
 

@@ -531,6 +531,18 @@ const dict = {
     zh: 'OpenFactory 已退出（{{status}}），已返回 dsh-cli',
     en: 'OpenFactory exited ({{status}}); back in dsh-cli',
   },
+  'ade-panel-url': {
+    zh: '本地 ADE 面板：{{url}}（仅监听 127.0.0.1；链接里的 token 等同访问凭据，请勿分享）',
+    en: 'Local ADE panel: {{url}} (bound to 127.0.0.1 only; the token in the link is a credential — do not share it)',
+  },
+  'ade-panel-start-failed': {
+    zh: 'ADE 面板启动失败：{{reason}}',
+    en: 'ADE panel failed to start: {{reason}}',
+  },
+  'ade-panel-stopped': { zh: 'ADE 面板已停止', en: 'ADE panel stopped' },
+  'ade-panel-not-running': { zh: 'ADE 面板未运行，用 /ade 启动', en: 'ADE panel is not running; use /ade to start it' },
+  'ade-panel-unavailable': { zh: '当前宿主未提供 ADE 面板', en: 'This host does not provide the ADE panel' },
+  'ade-panel-usage': { zh: '用法：/ade [start|stop|status]', en: 'Usage: /ade [start|stop|status]' },
   'copy-no-reply': { zh: '没有可复制的助手回复', en: 'No assistant reply to copy' },
   'copy-out-of-range': { zh: '只有 {{count}} 条可复制的回复', en: { one: 'Only {{count}} reply available', other: 'Only {{count}} replies available' } },
   'copy-streaming': { zh: '回复仍在生成，完成后再复制', en: 'The reply is still streaming; copy after it finishes' },
@@ -1195,6 +1207,7 @@ const dict = {
   'logo-star-ask': { zh: '喜欢 dshTUI 的话，顺手点亮一颗 {{star}}？（点这一行或 {{key}} 一键支持）', en: 'If you like dsh-TUI, would you light a {{star}}? (click this line or {{key}})' },
   'cmd-desc-star': { zh: '给这个项目点个 star（用 gh 一键）' },
   'cmd-desc-factory': { zh: '终端交接打开 OpenFactory（AI 工厂工作流、多账号与任务）' },
+  'cmd-desc-ade': { zh: '打开/停止本机浏览器控制面板（轻量 ADE：查看对话、发送输入、处理审批与问卷）' },
   'star-ok': { zh: '已 star，谢谢！', en: 'Starred — thank you!' },
   'star-no-gh': {
     zh: '没找到 gh（GitHub CLI），已经替你在浏览器里打开仓库页：{{url}}。装一个 gh 就能一键 star：https://cli.github.com',

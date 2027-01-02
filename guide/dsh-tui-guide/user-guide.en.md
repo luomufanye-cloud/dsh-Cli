@@ -407,6 +407,7 @@ The command menu = built-in commands (aliases included) + DSH registry commands 
 | `/doctor` | none | environment check |
 | `/migrate` | `[agent] [--dry-run]` | import conversation history from other coding agents (claude-code/codex/omp/zcode/grok-build); runs in a child process — see [Session migration](migrate.en.md) |
 | `/factory` | `[args...]` | open [OpenFactory](https://github.com/AgentlyLabs/OpenFactory) for this project via terminal handoff and restore dsh-cli on exit; falls back to `npx --yes @agentlylabs/openfactory` when `openfactory` is not installed |
+| `/ade` | `start` (default) / `stop` / `status` | start/stop the local browser panel for this session (lightweight ADE): view the live transcript, send/steer/stop, and handle approvals and questionnaires; see §4.10 |
 | `/init` | none | create `AGENTS.md` in the working directory (created / exists / failed) |
 | `/agents` | none | subagent list for this session |
 | `/team` | `status` (default) \| `on` \| `off [force]` | Agent Teams: `/team` (or `/team status`) reports the session's saved selection, the service and this session's subagents; `/team on` / `/team off` save the Team selection for this root session and its whole subagent tree (it survives restarts). Switching off neither stops subagents nor deletes tasks; while subagents are still running, `off` asks first — confirm with `/team off force`. On DSH 0.4+ hosts exposing the `agent-team` settings namespace, `/team on` / `/team off` also saves `agent-team.defaultEnabled` and the report notes that new sessions will inherit this state; a failed save only warns and leaves the current session's switch in effect. On an older host (`0.2.2-rc.1` and earlier) the switch stays `/plugin enable\|disable @deepseek-ai/dsh-experimental-agent-team-profile`, and `/team` only reports plus points there |
@@ -586,6 +587,13 @@ Keys are in §2.7. Key points:
 - After add/edit, run `/model` to switch to the new route.
 - `/init` creates AGENTS.md; `/agents` subagent list; `/login` `/logout` credential management.
 - `/permission` `/add-dir` permission notes; `/hooks` `/vim` `/connect` are placeholders.
+
+### 4.10 Local ADE panel (`/ade`)
+
+- **Start and stop**: `/ade` or `/ade start` starts the panel and prints the tokenized URL (reuses the same URL when already running); `/ade stop` stops it; `/ade status` prints the current URL. Set `DSH_TUI_ADE=1` (or the older `DSH_TUI_PANEL=1` spelling) at launch to start it automatically for an interactive TUI; `DSH_TUI_ADE=0` overrides the legacy spelling. Exiting the TUI closes the panel server.
+- **Capabilities (M1, attached to the current session)**: the browser panel streams the current transcript, tool cards, model/workspace/git branch, tokens and context occupancy over HTTP + SSE. It can send messages (queued while working), steer the current turn and stop it; approvals and questionnaires appear as blocking dialogs that only settle on an explicit click/submit. The panel and the terminal share the same `QuestionStore` and approval store: an answer in either clears the other, and stale actions are rejected with a warning instead of answering the wrong prompt. An allow-always choice follows the backend's visible options (it is absent when suppressed). Multi-question batches, multi-select, custom answers, secret inputs and cancelling a question are supported.
+- **Security boundary**: binds `127.0.0.1` only and generates a random token per start, carried in the page URL's `#fragment` (stored in `sessionStorage` and stripped from the address bar on load). API and SSE calls require `Authorization: Bearer <token>`, and requests with a foreign `Host`/`Origin` are rejected. Credentials, environment variables and internal objects never reach the page. Treat the URL token as a credential and do not share or paste it publicly; to rotate it, run `/ade stop` then `/ade`.
+- **Limits**: M1 serves only the attached session. Headless `serve` mode, multi-session/worktree switching, phone remoting and an embedded browser are not part of this milestone. The page follows the browser language (Chinese/English) and has a toggle in the top-right corner.
 
 ## 5. UI and status bar
 

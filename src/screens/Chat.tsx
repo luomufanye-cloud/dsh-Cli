@@ -152,6 +152,7 @@ import { startupSplashWasShown } from '../startupSplash.js'
 import { resolveLaunchpadActions } from '../components/launchpadActions.js'
 import { appendHistory } from '../history.js'
 import { isBootSafeCommand, isHiddenCommandName, isLocalCommandName, isUnavailableLocalCommand, parseCommandName } from '../commands.js'
+import type { AdePanelHandle } from '../ade/types.js'
 import { extendTrajectory, projectWave, type TrajBuild } from '../dsh-adapter/trajectory/index.js'
 import { miniWakeWidth } from '../components/trajectory/MiniWake.js'
 import { readTrajectorySeen, writeTrajectorySeen } from '../trajectoryPrefs.js'
@@ -574,6 +575,7 @@ export function Chat({
   fullscreen = false,
   trajectorySeen: trajectorySeenProp,
   injectControllerRef,
+  adePanel,
   promptControllerRef: promptControllerRefProp,
   renderScene,
   openHomeOnBoot,
@@ -712,6 +714,12 @@ export function Chat({
    * open the channel (headless scripts, bare embeds).
    */
   injectControllerRef?: React.RefObject<InjectController | null>
+  /**
+   * Opt-in local browser panel controller (ade/panel-server.ts). The plugin
+   * root owns the HTTP server and hands Chat only start/stop/status; hosts
+   * without one simply report `/ade` as unavailable.
+   */
+  adePanel?: AdePanelHandle
   /**
    * Show the workspace home screen as this session's first frame.
    *
@@ -4234,6 +4242,50 @@ export function Chat({
           channel.notify(t('factory-exited', { status: result.code ?? result.signal ?? '?' }), { color: 'warning', timeoutMs: 6000 })
         }, () => {
           channel.notify(t('factory-launch-failed'), { color: 'error', timeoutMs: 8000 })
+        })
+        return true
+      }
+      case 'ade': {
+        setHelpOpen(false)
+        if (adePanel === undefined) {
+          channel.pushLocal('/ade', [t('ade-panel-unavailable')])
+          return true
+        }
+        const action = rawInput.trim().split(/\s+/).filter(Boolean)[0]?.toLowerCase() ?? 'start'
+        const showUrl = (url: string): void => {
+          try {
+            channel.pushLocal('/ade', [t('ade-panel-url', { url })])
+          } catch {
+            // The TUI may exit while the async start settles.
+          }
+        }
+        if (action === 'stop') {
+          void adePanel.stop().then((stopped) => {
+            if (stopped) channel.notify(t('ade-panel-stopped'), { timeoutMs: 4000 })
+            else channel.notify(t('ade-panel-not-running'), { color: 'warning', timeoutMs: 4000 })
+          }, (error: unknown) => {
+            channel.notify(t('ade-panel-start-failed', { reason: cleanCommandError(error) }), { color: 'error', timeoutMs: 8000 })
+          })
+          return true
+        }
+        if (action === 'status' || action === 'url') {
+          const status = adePanel.status()
+          if (status === null) channel.notify(t('ade-panel-not-running'), { color: 'warning', timeoutMs: 4000 })
+          else showUrl(status.url)
+          return true
+        }
+        if (action !== 'start' && action !== 'on') {
+          channel.notify(t('ade-panel-usage'), { color: 'warning', timeoutMs: 4000 })
+          return true
+        }
+        void adePanel.start().then((result) => {
+          if (!result.ok || result.url === undefined) {
+            channel.notify(t('ade-panel-start-failed', { reason: result.error ?? '?' }), { color: 'error', timeoutMs: 8000 })
+            return
+          }
+          showUrl(result.url)
+        }, (error: unknown) => {
+          channel.notify(t('ade-panel-start-failed', { reason: cleanCommandError(error) }), { color: 'error', timeoutMs: 8000 })
         })
         return true
       }

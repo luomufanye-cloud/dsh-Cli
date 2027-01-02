@@ -430,6 +430,7 @@ for the complete field reference.
 | `DSH_TUI_PRESET` | Override the default Agent preset for new sessions |
 | `DSH_TUI_THEME` | Pin a built-in (`auto`/`light`/`dark`/`dark-ansi`/`pink-day`/`pink-night`/`pink-ansi`), static theme, or registered plugin theme ahead of persisted selection |
 | `DSH_TUI_NO_SPLASH` | Set to `1` (or `true`/`yes`/`on`) to skip the full-screen startup splash; it is also skipped on non-TTY launches, terminal handoffs, and `/restart` replacements. Any key skips the current animation, and `NO_COLOR`/`FORCE_COLOR=0` keeps it monochrome |
+| `DSH_TUI_ADE` | Set to `1` (or `true`/`yes`/`on`) to auto-start the local ADE browser panel for an interactive TUI and print its tokenized URL in the transcript (binds `127.0.0.1` only); set to `0` to disable it explicitly. The older `DSH_TUI_PANEL` spelling remains supported, with `DSH_TUI_ADE` taking precedence; `/ade` starts/stops it at any time |
 | `DSH_TUI_DISABLE_MOUSE` | Temporarily disable mouse handling in fullscreen mode |
 | `DSH_TUI_PROGRAM_STATUS` | Set to `0` (or `false`/`no`/`off`) to stop reporting session state to the terminal with [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status); on by default and a no-op on terminals that do not implement it |
 | `DSH_TUI_DISABLE_TERMINAL_IMAGES` | Set to `1` to force Kitty/Sixel probing, preview reads/decoding, and terminal image rendering off, overriding config and /settings; text metadata remains visible |

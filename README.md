@@ -36,6 +36,7 @@
 - **Extensible**: themes, slash commands, status-bar fields, side panels, and scenario/workspace plugins.
 - **Startup & boot splash**: faster startup with pre-registered bundled presets, on-demand kernel probing and multi-entry host caches; a full-screen pixel-whale boot splash rendered by a dedicated process with synchronized differential frames until DSH is ready (any key skips, `DSH_TUI_NO_SPLASH=1` disables).
 - **Automation CLI & OpenFactory**: headless `dsh-cli -p "task"` runs, JSON output, `doctor`, `migrate`, and `safe` rescue mode; DSH `0.4.0-rc.2` is validated and `dsh-cli` can act as an OpenFactory custom worker. `/factory` opens OpenFactory for the current project via terminal handoff.
+- **Local ADE panel (M1)**: `/ade` in the TUI (or `DSH_TUI_ADE=1` at launch) starts an opt-in browser panel bound to `127.0.0.1` with a per-start token; it reuses the live channel for transcript streaming, sending/steering/stopping, approvals and questionnaires, with no extra dependencies and no LAN exposure by default.
 
 ## dsh-Cli vs upstream dsh-TUI
 
@@ -155,6 +156,7 @@ For agy, an open session's `/login` offers advertised methods and saves Gemini k
 | `dsh-cli migrate [agent]` | Read-only import from Claude Code, Codex, OMP, zcode, or Grok Build |
 | `/model` `/kernel` `/resume` `/team` `/settings` | Model & effort · switch kernel · session manager (workspace full-text search on DSH 0.4+) · Agent Teams · settings |
 | `/factory [args...]` | Open [OpenFactory](https://github.com/AgentlyLabs/OpenFactory) for this project via terminal handoff; see [OpenFactory worker integration](docs/cli.en.md#openfactory-worker-integration) |
+| `/ade` · `/ade start` · `/ade stop` · `/ade status` | Local browser panel for the current session (lightweight ADE: transcript, input/steer/stop, approvals and questionnaires) |
 | `Ctrl+B` · `Ctrl+O` · `Ctrl+R` · `Esc×2` · `?` | Side panel · toggle details · project history search · rewind · all shortcuts |
 
 On DSH 0.4+ hosts, the session manager's filter also searches the selected workspace's stored conversation content (title, prompts, replies, thinking, tool calls/results) and highlights matches inline, with bounded backoff refresh while the first index builds; search stays inside that workspace, and legacy hosts or other backends keep the local metadata filter.

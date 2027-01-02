@@ -50,6 +50,7 @@ const GATES = [
   'verify:claude-contract',
   'verify:codex-contract',
   'verify:herdr',
+  'verify:ade',
   'verify:manifest-deps',
   'verify:oauth',
   'verify:patch-surface',

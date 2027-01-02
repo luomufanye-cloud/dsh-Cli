@@ -93,6 +93,7 @@ import {
   type ShortcutActionId,
 } from '../utils/keymap.js'
 import { attachHerdrIntegration } from '../herdr.js'
+import { adePanelAutoStart, createAdePanel } from '../ade/panel-server.js'
 import { logMouseDebug } from '../utils/debug.js'
 import { Chat } from '../screens/Chat.js'
 import { openInjectChannel, type InjectChannel, type InjectController } from './inject-channel.js'
@@ -3213,6 +3214,37 @@ export async function apply(ctx: Context, runtimeConfig: RuntimeConfig<Config>, 
   if (herdr !== undefined) {
     ctx.effect(() => () => herdr.dispose())
   }
+  // Opt-in local ADE panel (127.0.0.1 + per-start token): the TUI stays the
+  // single source of truth and the browser client drives the same channel and
+  // approval/question stores. `/ade` starts it on demand; DSH_TUI_ADE=1 (or
+  // the older DSH_TUI_PANEL=1 spelling) auto-starts it for interactive boots.
+  const adePanel = createAdePanel({
+    channel,
+    questions: questionStore,
+    approvals: panelApprovals,
+    log: message => ctx.logger.warn(`dsh-tui: ${message}`),
+  })
+  let adePanelDisposed = false
+  ctx.effect(() => () => {
+    adePanelDisposed = true
+    void adePanel.dispose()
+  }, 'dsh-tui ade panel')
+  if (!shadow && adePanelAutoStart(process.env)) {
+    void adePanel.start().then((result) => {
+      if (adePanelDisposed) return
+      if (result.ok && result.url !== undefined) {
+        try {
+          channel.pushLocal('/ade', [t('ade-panel-url', { url: result.url })])
+        } catch {
+          // Teardown raced the async listen; nothing left to announce.
+        }
+        return
+      }
+      logForDebugging(`ade panel auto-start failed: ${result.error ?? 'unknown'}`)
+    }, (error: unknown) => {
+      logForDebugging(`ade panel auto-start failed: ${error instanceof Error ? error.message : String(error)}`)
+    })
+  }
   // Positional command-line arguments are the initial prompt (issue #53):
   // `dsh-tui "run the tests"` forwards positionals through the dsh CLI,
   // which mounts them as ctx.cmdlineArgs. Reuse the snapshot read for resume
@@ -3669,6 +3701,7 @@ export async function apply(ctx: Context, runtimeConfig: RuntimeConfig<Config>, 
     questionStore,
     approvalStore: panelApprovals,
     injectControllerRef,
+    adePanel,
     openHomeOnBoot,
     launchpadOnBoot,
     onboardingOnBoot,

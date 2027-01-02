@@ -52,3 +52,12 @@
 - 独立开屏子进程 `src/dsh-adapter/splash-worker.ts` 改为递归定时调度并尊重 stdout 背压（未 drain 时跳帧、drain 后按当前时间绘制），动态读取窗口尺寸响应 resize；父进程停止等待超时时先强制结束子进程，避免它继续写帧覆盖 Ink 界面。
 - `scripts/verify-startup-splash.ts` 补充差分绘制、同步输出、未变化帧跳过与 resize 清屏断言。
 - 修复鲸鱼行内“彩色段之后的透明段”未先 `\x1b[0m` 重置 SGR 的问题：透明空格会继承上一格背景色，在动画里形成拖尾/残影色块；`verify-startup-splash.ts` 增加全尺寸/多时刻背景泄漏断言。
+
+## 2027-01-02 · 本地 ADE 面板（M1，attach 模式）
+
+- 新增 `src/ade/`（零核心改动、仅 Node 内建）：`panel-server.ts` 在当前 TUI 进程内提供仅监听 `127.0.0.1` 的 HTTP + SSE 面板服务，复用当前 `ChannelUi`、`QuestionStore` 与审批 store（同一事实源），提供 `GET /api/state`、`GET /api/events`、`POST /api/input|steer|cancel`、`POST /api/approvals/:key`、`POST /api/questions/:key/answer|cancel`；每次启动随机 256-bit token（URL `#fragment` + Bearer 鉴权），校验 `Host`/`Origin`，请求体上限与字段/选项校验，不向页面暴露凭据/环境变量，审批与问卷仅按当前快照 key 显式结算（`suppressAlwaysAllow` 等被抑制选项 fail-closed）。
+- 新增 `src/ade/panel-page.ts`：极简单页响应式 Web 面板（无第三方依赖、严格 CSP 外链脚本/样式、全部 `textContent` 渲染、中英文切换）；实时对话/工具卡、模型/目录/分支/token/上下文、发送/排队/注入/停止、审批弹层（含拒绝原因与 diff 摘要）与问卷弹层（多问进度、多选、自定义、密码、取消）。
+- 新增 `/ade [start|stop|status]` 本地命令（全后端可用，中英描述）与环境变量 `DSH_TUI_ADE=1` 自动开启（兼容旧写法 `DSH_TUI_PANEL=1`，且 `DSH_TUI_ADE` 优先）；`src/dsh-adapter/plugin.ts` 仅在非 shadow 模式挂载并用 `ctx.effect` 随进程/会话清理，状态变更以 110ms 节流合并后经 SSE 广播。
+- 新增 `scripts/verify-ade-panel.ts`（`pnpm verify:ade`，93 项检查，已加入 `verify:build`）：生命周期/重启换 token、静态页面与 CSP、鉴权/Host/Origin/请求体校验、状态投影与行数上限、输入动作、SSE 初始帧与合并广播、真实 `QuestionStore` 与 `PermissionStore` 的问卷/审批桥接（过期 key、fail-closed、反馈、diff 摘要）以及退出 fail-closed。
+- 新增 `scripts/verify-ade-chat.tsx`（17 项检查，随 `verify:ade` 运行）：真实 Chat 屏幕下验证 `/ade` 启动并打印 URL、`/ade status` 复用地址、`/ade stop` 成功/未运行提示、非法参数用法以及无面板宿主时的不可用提示。真实 TUI（本机覆盖安装构建）验证 `DSH_TUI_ADE=1` 自动启动以及 `/api/state`、SSE 正常；真实浏览器验证实时对话、发送、审批拒绝并携带原因、问卷选择/自定义提交与取消、中英切换（期间修复切换语言后连接状态文案未更新）。
+- 文档同步：`README.md` / `README_ZH.md`、`docs/user-guide*.md`（§4.10）、`docs/configuration*.md`（环境变量表），`guide/` 已重新生成。
