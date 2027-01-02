@@ -101,7 +101,7 @@ importers:
     dependencies:
       '@alcalzone/ansi-tokenize':
         specifier: ^0.4.0
-        version: 0.4.0
+        version: 0.4.1
       '@dsh-std/command':
         specifier: workspace:*
         version: link:vendor/dsh-std/packages/command
@@ -477,7 +477,7 @@ importers:
         version: 0.28.2
       tar:
         specifier: ^8.1.12
-        version: 8.2.0
+        version: 8.2.3
       tsx:
         specifier: ^4.0.0
         version: 4.23.16
@@ -595,8 +595,8 @@ importers:
 
 packages:
 
-  '@alcalzone/ansi-tokenize@0.4.0':
-    resolution: {integrity: sha512-sx4721JqvDShVTj+WbVEQ6fU3PQC21QDV3eJ1V5XHxAlsggl12Co1R2wTrDFzpq+XqT1Y5YVeaVNoeUeDs7lPg==}
+  '@alcalzone/ansi-tokenize@0.4.1':
+    resolution: {integrity: sha512-wB78aQip+AKFlQyAmAAC0FTXUQuLERSIbAm2xDIs5x+ugqYkkrgHFerpV27GykyJl+ed96SkPlQQKGjI4IrPxA==}
     engines: {node: '>=22'}
 
   '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.354':
@@ -4986,8 +4986,8 @@ packages:
     resolution: {integrity: sha512-luhJnTBpAkuVvopeND9DaowebfamxfILjbaRSKhl/OD8xEmgsS0UND8gOglJmMDwHvWNoWKFmOdvjwFaw4cnUw==}
     engines: {node: '>=22'}
 
-  tar@8.2.0:
-    resolution: {integrity: sha512-vxGfN5kBxjZVoLlDE+kbbPdhK1rwJNuY4mnltxJwXEaaxm4lxL6NfAmPdZtfPfSFnzfx61PRypIhthZrjI+U8g==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   thenify-all@1.6.0:
@@ -5152,7 +5152,7 @@ packages:
 
 snapshots:
 
-  '@alcalzone/ansi-tokenize@0.4.0':
+  '@alcalzone/ansi-tokenize@0.4.1':
     dependencies:
       ansi-styles: 7.0.0
       is-fullwidth-code-point: 5.1.0
@@ -9915,7 +9915,7 @@ snapshots:
       has-flag: 5.0.1
       supports-color: 11.0.0
 
-  tar@8.2.0: {}
+  tar@8.2.3: {}
 
   thenify-all@1.6.0:
     dependencies:
